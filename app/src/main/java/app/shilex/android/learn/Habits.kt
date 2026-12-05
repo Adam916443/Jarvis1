@@ -20,10 +20,10 @@ import java.io.File
  */
 class Habits(
     private val file: File,
-    private val clock: () -> Long = System::currentTimeMillis,
     /** Turns the saved text into what goes on disk and back; the app seals it with the Keystore key. */
     private val seal: (String) -> String? = { it },
     private val unseal: (String) -> String? = { it },
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val counts = mutableMapOf<String, Int>()
     private val hours = mutableMapOf<String, IntArray>()
