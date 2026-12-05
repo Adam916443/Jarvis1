@@ -107,6 +107,9 @@ class AssistantViewModel(app: Application) : AndroidViewModel(app) {
 
     fun start() = session.start()
 
+    /** Typed text starts (or joins) a conversation. Call only after the mic is allowed. */
+    fun startWithText(text: String) = session.start(text)
+
     fun stop() = session.stop("Stop button")
 
     fun interrupt() = session.interrupt()

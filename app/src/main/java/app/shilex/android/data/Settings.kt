@@ -80,6 +80,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("google_search", true)
         set(value) = prefs.edit().putBoolean("google_search", value).apply()
 
+    /** What JARVIS calls the user in its greeting; empty = no name. */
+    var userName: String
+        get() = prefs.getString("user_name", "") ?: ""
+        set(value) = prefs.edit().putString("user_name", value.trim().take(30)).apply()
+
     /** The first-run setup was finished (or skipped) once. */
     var onboarded: Boolean
         get() = prefs.getBoolean("onboarded", false)

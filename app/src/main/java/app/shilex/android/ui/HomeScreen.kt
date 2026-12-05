@@ -18,7 +18,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -103,6 +107,7 @@ fun HomeScreen(
     onPermissionAnswered: (Boolean) -> Unit,
     onQuick: (LocalCommand) -> String,
     onSeeActivity: () -> Unit,
+    onSendText: (String) -> Unit,
     favourites: List<LocalCommand> = emptyList(),
 ) {
     val context = LocalContext.current
@@ -120,87 +125,106 @@ fun HomeScreen(
     }
     val now = status(state, localPhase, wakeOn)
     val problem = state.problem != null && !now.live
+    val live = now.live
+    val settings = remember { AppSettings(context) }
+    var telegramOn by remember { mutableStateOf(false) }
+    var scheduled by remember { mutableStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        telegramOn = settings.telegramOn
+        scheduled = app.shilex.android.automation.AutomationStore(context).all().count { it.enabled }
+        onPauseOrDispose { }
+    }
+    val sendText = { text: String ->
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (granted) onSendText(text) else askMic.launch(Manifest.permission.RECORD_AUDIO)
+    }
 
-    Column(Modifier.fillMaxSize().hudFrame(Accent).padding(horizontal = 24.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                Branding.ASSISTANT_NAME.toCharArray().joinToString("."),
-                style = MaterialTheme.typography.titleLarge,
-                color = Accent,
-                modifier = Modifier.weight(1f),
-            )
+    Column(Modifier.fillMaxSize().hudFrame(Accent).padding(horizontal = 18.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            LogoBadge()
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("${Branding.ASSISTANT_NAME} AI", style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 3.sp), color = MaterialTheme.colorScheme.onBackground)
+                Text("Ask · Do · Automate", style = MaterialTheme.typography.labelMedium, color = Muted)
+            }
             val studyOn by StudyLock.on.collectAsStateWithLifecycle()
             if (studyOn) {
                 Pill("Study lock", Warning)
-                androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(8.dp))
             }
-            Pill(now.badge, if (now.live) Accent else Muted)
+            Pill(now.badge, if (live) Accent else Muted)
         }
 
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            val orbSize = minOf(maxWidth, maxHeight, 320.dp)
-            Orb(
-                phase = now.orb,
-                level = level,
-                modifier = Modifier
-                    .size(orbSize)
-                    .semantics { contentDescription = "${Branding.ASSISTANT_NAME}: ${now.title}" }
-                    .clickable(remember { MutableInteractionSource() }, indication = null) {
-                        when (state.phase) {
-                            Phase.Off -> if (localPhase == LocalPhase.Idle) startListening()
-                            Phase.Speaking -> onInterrupt()
-                            else -> Unit
-                        }
-                    },
-            )
+        val orbBox: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { size ->
+            Box(Modifier.size(size).holoBeam(), contentAlignment = Alignment.Center) {
+                Orb(
+                    phase = now.orb,
+                    level = level,
+                    modifier = Modifier
+                        .size(size)
+                        .semantics { contentDescription = "${Branding.ASSISTANT_NAME}: ${now.title}" }
+                        .clickable(remember { MutableInteractionSource() }, indication = null) {
+                            when (state.phase) {
+                                Phase.Off -> if (localPhase == LocalPhase.Idle) startListening()
+                                Phase.Speaking -> onInterrupt()
+                                else -> Unit
+                            }
+                        },
+                )
+            }
         }
-
-        AnimatedContent(now.title, label = "status") { title ->
+        val statusLine: @Composable () -> Unit = {
+            AnimatedContent(now.title, label = "status") { title ->
+                Text(
+                    title.uppercase(),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Accent,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Text(
-                title.uppercase(),
-                style = MaterialTheme.typography.displaySmall,
-                color = Accent,
+                now.hint,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (problem) Warning else Muted,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp),
             )
         }
-        Text(
-            now.hint,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (problem) Warning else Muted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 16.dp),
-        )
-
-        // The task in progress, or one that just finished (2 minutes).
-        val recentTask = task?.takeIf { now.live || System.currentTimeMillis() - it.at < TASK_SHOWN_MS }
-        recentTask?.let { TaskCard(it, Modifier.padding(bottom = 12.dp)) }
 
         if (state.phase != Phase.Off && state.lines.isNotEmpty()) {
+            // In a conversation: a smaller orb and the chat.
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { orbBox(150.dp) }
+            statusLine()
+            val recentTask = task?.takeIf { live || System.currentTimeMillis() - it.at < TASK_SHOWN_MS }
+            recentTask?.let { TaskCard(it, Modifier.padding(bottom = 12.dp)) }
             Conversation(state.lines, Modifier.fillMaxWidth().weight(1f))
         } else {
-            VisionButton()
-            Spacer(Modifier.height(10.dp))
-            Suggestion(onQuick)
-            QuickActions(onQuick, favourites)
-            Spacer(Modifier.height(16.dp))
-            Recent(activity.take(2), onSeeActivity)
-        }
-
-        Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-            val live = now.live
-            FilledIconButton(
-                onClick = { if (live) onStop() else startListening() },
-                modifier = Modifier.size(72.dp).border(1.5.dp, Accent, CircleShape),
-                colors = if (live) {
-                    IconButtonDefaults.filledIconButtonColors(containerColor = Accent.copy(alpha = 0.12f), contentColor = Accent)
-                } else {
-                    IconButtonDefaults.filledIconButtonColors(containerColor = Accent.copy(alpha = 0.22f), contentColor = Accent)
-                },
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(if (live) Icons.Filled.Close else MicIcon, contentDescription = if (live) "Stop" else "Talk", modifier = Modifier.size(30.dp))
+                ClockCard()
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { orbBox(260.dp) }
+                Wordmark(Branding.ASSISTANT_NAME.uppercase(), "Your AI Assistant")
+                Column { statusLine() }
+                val recentTask = task?.takeIf { live || System.currentTimeMillis() - it.at < TASK_SHOWN_MS }
+                recentTask?.let { TaskCard(it) }
+                GreetingCard(level)
+                Suggestion(onQuick)
+                VisionButton()
+                QuickActions(onQuick, favourites)
+                FeaturesCard(telegramOn, scheduled, wakeOn)
+                Recent(activity.take(2), onSeeActivity)
+                Spacer(Modifier.height(4.dp))
             }
         }
+
+        InputBar(
+            live = live,
+            onMic = { if (live) onStop() else startListening() },
+            onSend = sendText,
+            modifier = Modifier.padding(top = 8.dp, bottom = 10.dp).imePadding(),
+        )
     }
 }
 

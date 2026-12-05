@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
         FloatingOrb.sync(this)
         // After a reboot or a kill, the wake-word listener comes back when the app is opened.
         if (VoiceService.keepAlive(this)) VoiceService.start(this)
+        app.shilex.android.automation.AutomationScheduler.runDue(this)
     }
 
     // Leaving the screen no longer stops listening: VoiceService keeps the session going.

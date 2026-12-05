@@ -76,10 +76,12 @@ class ToolRunner(
     private val endSoon: () -> Unit,
     /** Driven from Telegram: only [Capabilities.allowedRemotely] tools, whether or not the phone is locked. */
     private val remote: Boolean = false,
+    /** Run by a schedule with nobody watching: no talking, no waiting for the user's hands. */
+    private val headless: Boolean = false,
 ) : ToolHost {
     private val tools = (
         CommsTools.all() + ClockTools.all() + ReminderTools.all() + MediaTools.all() + InfoTools.all() +
-            ScreenTools.all() + AppTools.all() + BookingTools.all() + DeviceTools.all() + NotifyTools.all() + CalendarTools.all() + MailTools.all() + MemoryTools.all() + StudyTools.all() + SessionTools.all() + VisionTools.all()
+            ScreenTools.all() + AppTools.all() + BookingTools.all() + DeviceTools.all() + NotifyTools.all() + CalendarTools.all() + MailTools.all() + MemoryTools.all() + StudyTools.all() + SessionTools.all() + VisionTools.all() + AutomationTools.all()
         ).associateBy { it.name }
 
     private val duplicates = DuplicateGuard()
@@ -89,8 +91,14 @@ class ToolRunner(
 
     @Volatile private var pending: Pending? = null
 
+    private fun allowed(tool: String): Boolean = when {
+        remote -> Capabilities.allowedRemotely(tool)
+        headless -> tool !in UNATTENDED_NO
+        else -> true
+    }
+
     fun declarations(): JSONArray = JSONArray().apply {
-        tools.values.filter { Capabilities.of(it.name) != null && (!remote || Capabilities.allowedRemotely(it.name)) }
+        tools.values.filter { Capabilities.of(it.name) != null && allowed(it.name) }
             .forEach { put(it.declaration()) }
     }
 
@@ -105,8 +113,8 @@ class ToolRunner(
                 val clean = trust.mayLearn
                 val response = if (tool == null) {
                     Results.failed("unknown_tool", "There is no tool called ${call.name}.")
-                } else if (remote && !Capabilities.allowedRemotely(call.name)) {
-                    Results.failed("not_remote", "This can only be done on the phone itself. Tell the user to do it there.")
+                } else if (!allowed(call.name)) {
+                    Results.failed("not_remote", "This can't be done here. Say so in your answer.")
                 } else if (!remote && isLocked() && !Capabilities.allowedWhileLocked(call.name)) {
                     Diag.i("tool: ${call.name} held, phone is locked")
                     Results.failed(
@@ -285,6 +293,21 @@ class ToolRunner(
             note = { },
             endSoon = { },
             remote = true,
+        )
+
+        /** A runner for scheduled tasks: every phone tool except the ones that need the user or a live chat. */
+        fun headless(context: Context, http: OkHttpClient, scope: CoroutineScope, done: (List<FunctionResult>) -> Unit) = ToolRunner(
+            context, http, scope,
+            answer = done,
+            askPermission = { },
+            onScreen = { false },
+            note = { },
+            endSoon = { },
+            headless = true,
+        )
+
+        private val UNATTENDED_NO = setOf(
+            "end_conversation", "camera_look", "student_lock", "hand_to_user", "automation_add", "automation_delete", "reply_send",
         )
 
         fun remoteDeclarations(context: Context, http: OkHttpClient, scope: CoroutineScope): JSONArray =

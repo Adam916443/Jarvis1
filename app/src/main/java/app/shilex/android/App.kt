@@ -16,5 +16,6 @@ class App : Application() {
         FloatingOrb.sync(this)
         StudyLock.restore(this)
         app.shilex.android.telegram.TelegramBot.sync(this)
+        app.shilex.android.automation.AutomationScheduler.rescheduleAll(this)
     }
 }

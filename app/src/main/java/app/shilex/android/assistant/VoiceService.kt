@@ -99,6 +99,7 @@ class VoiceService : Service() {
         }
         if (TelegramBot.wanted(this)) {
             wake.stop()
+            holdCpu()
             show(telegramNotification())
             return
         }

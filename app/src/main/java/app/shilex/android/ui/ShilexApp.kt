@@ -121,6 +121,7 @@ private fun Content(
                     onPermissionAnswered = assistant::permissionAnswered,
                     onQuick = assistant::quick,
                     onSeeActivity = { setTab(Tab.Activity.ordinal) },
+                    onSendText = assistant::startWithText,
                     favourites = remember(activity.size) { assistant.favourites() },
                 )
                 Tab.Remember -> MemoryScreen()

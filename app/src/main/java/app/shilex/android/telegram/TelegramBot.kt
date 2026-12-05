@@ -67,6 +67,15 @@ object TelegramBot {
         }
     }
 
+    /** A message to the paired chat (task results); quietly nothing when Telegram isn't set up. */
+    suspend fun notifyOwner(context: Context, text: String) {
+        val app = context.applicationContext
+        val chat = Settings(app).telegramChat
+        val token = KeyVault(app).read(KeyVault.TELEGRAM_TOKEN)
+        if (chat == 0L || token == null || !Settings(app).telegramOn) return
+        send(OkHttpClient(), token, chat, text)
+    }
+
     fun unpair(context: Context) {
         Settings(context).telegramChat = 0L
         pairingCode = null
@@ -118,13 +127,24 @@ object TelegramBot {
                 settings.telegramChat = chat
                 pairingCode = null
                 Diag.i("telegram: paired")
-                send(http, token, chat, "Paired. I'm JARVIS on your phone: ask me for the time, weather, an alarm, a reminder, to remember something. /help for more.")
+                send(http, token, chat, "Paired. I'm JARVIS on your phone: write or send a voice message, e.g. the time, weather, an alarm, a reminder, remember something. /help for more.")
             }
             return // strangers get no reply at all
         }
         if (chat != owner) return
+        val voice = message.optJSONObject("voice") ?: message.optJSONObject("audio")
         when {
-            text.isEmpty() -> send(http, token, chat, "I only read text for now.")
+            voice != null -> {
+                typing(http, token, chat)
+                val fileId = voice.optString("file_id")
+                val audio = if (voice.optLong("file_size", 0L) in 0..MAX_AUDIO) download(http, token, fileId) else null
+                if (audio == null) {
+                    send(http, token, chat, "⚠️ I couldn't get that voice message (too long or Telegram didn't send it).")
+                } else {
+                    send(http, token, chat, agent.replyToVoice(audio, voice.optString("mime_type").ifBlank { "audio/ogg" }, message.optString("caption")))
+                }
+            }
+            text.isEmpty() -> send(http, token, chat, "I read text and voice messages.")
             text == "/start" || text == "/help" -> send(
                 http, token, chat,
                 "Ask me anything, or tell me what to do on your phone:\n• what's the time / weather in Cairo\n• set an alarm for 7\n• remind me to call mum at 5\n" +
@@ -140,6 +160,16 @@ object TelegramBot {
             }
         }
     }
+
+    /** The bytes of a file Telegram holds, or null. */
+    private suspend fun download(http: OkHttpClient, token: String, fileId: String): ByteArray? = runCatching {
+        val info = http.newCall(Request.Builder().url("https://api.telegram.org/bot$token/getFile?file_id=${java.net.URLEncoder.encode(fileId, "UTF-8")}").build())
+            .await().use { JSONObject(it.body?.string().orEmpty()).optJSONObject("result") } ?: return null
+        val path = info.optString("file_path").ifBlank { return null }
+        http.newCall(Request.Builder().url("https://api.telegram.org/file/bot$token/$path").build()).await().use { response ->
+            if (response.isSuccessful) response.body?.bytes()?.takeIf { it.size <= MAX_AUDIO } else null
+        }
+    }.onFailure { if (it is CancellationException) throw it }.getOrNull()
 
     private suspend fun getUpdates(http: OkHttpClient, token: String, offset: Long): JSONArray {
         val url = "https://api.telegram.org/bot$token/getUpdates".toHttpUrl().newBuilder()
@@ -172,6 +202,8 @@ object TelegramBot {
             Diag.w("telegram: $method failed (${it.javaClass.simpleName})")
         }
     }
+
+    private const val MAX_AUDIO = 4_000_000L
 
     private class BadToken : Exception()
 }

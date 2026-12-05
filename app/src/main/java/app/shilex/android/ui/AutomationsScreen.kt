@@ -1,5 +1,8 @@
 package app.shilex.android.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,6 +80,7 @@ fun AutomationsScreen() {
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
+        Scheduled()
         Routines()
         Group("On this phone", "Works without internet and doesn't use your Gemini key.", Accent, "Local", LOCAL)
         Group("Tasks with your OK", "Gemini plans them; you finish anything that sends, calls or pays.", Warning, "Needs you", TASKS)
@@ -125,4 +129,116 @@ private fun Group(title: String, detail: String, color: Color, badge: String, co
         Text(detail, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp))
         commands.forEach { InfoRow(it.title, it.examples) }
     }
+}
+
+private val DAY_NAMES = listOf("M", "T", "W", "T", "F", "S", "S")
+
+/** Tasks JARVIS does by itself at a time. Added here or by voice ("every Thursday at 9 …"). */
+@Composable
+private fun Scheduled() {
+    val context = LocalContext.current
+    val store = remember { app.shilex.android.automation.AutomationStore(context) }
+    var list by remember { mutableStateOf(store.all()) }
+    var adding by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        list = store.all()
+        onPauseOrDispose { }
+    }
+    val refresh = { list = store.all() }
+    Section(null) {
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Scheduled tasks", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            TextButton(onClick = { adding = true }) { Text("+ Add") }
+        }
+        Text(
+            "JARVIS does these by itself with phone control: opens the app, reads the screen and tells you the result here and on Telegram. " +
+                "If the internet is off or the phone is locked it waits and goes on when they are back. It never sends, calls or pays alone.",
+            style = MaterialTheme.typography.bodySmall,
+            color = Muted,
+            modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
+        )
+        if (app.shilex.android.control.ControlService.instance == null) {
+            Text("Phone control is off: turn it on in Settings or tasks can't tap through apps.", style = MaterialTheme.typography.bodySmall, color = Warning, modifier = Modifier.padding(bottom = 6.dp))
+        }
+        if (list.isEmpty()) Text("None yet. Try \"every Thursday at 9 open YouTube and tell me how many subscribers I have\".", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(bottom = 8.dp))
+        list.forEach { a ->
+            val next = app.shilex.android.automation.AutomationRules.next(a, java.time.ZonedDateTime.now())
+            val when_ = app.shilex.android.automation.AutomationRules.describeDays(a.days) + " " + app.shilex.android.automation.AutomationRules.clock(a.hour, a.minute)
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(a.title, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            when_ + (if (a.duePending != 0L) " · waiting to run" else next?.let { " · next ${app.shilex.android.automation.AutomationRules.humanIn(java.time.ZonedDateTime.now(), it)}" } ?: " · done"),
+                            style = MaterialTheme.typography.bodySmall, color = Muted,
+                        )
+                    }
+                    androidx.compose.material3.Switch(a.enabled, { on ->
+                        app.shilex.android.automation.AutomationScheduler.setEnabled(context, a.id, on)
+                        refresh()
+                    })
+                }
+                if (a.lastResult.isNotEmpty()) Text("Last: ${a.lastResult}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp))
+                Row {
+                    TextButton(onClick = { app.shilex.android.automation.AutomationScheduler.runNow(context, a.id); refresh() }) { Text("Run now") }
+                    TextButton(onClick = { app.shilex.android.automation.AutomationScheduler.delete(context, a.id); refresh() }) { Text("Delete") }
+                }
+            }
+        }
+    }
+    if (adding) AddScheduled(onDismiss = { adding = false }) {
+        app.shilex.android.automation.AutomationScheduler.add(context, it)
+        adding = false
+        refresh()
+    }
+}
+
+@Composable
+private fun AddScheduled(onDismiss: () -> Unit, onAdd: (app.shilex.android.automation.Automation) -> Unit) {
+    val context = LocalContext.current
+    var task by remember { mutableStateOf("") }
+    var days by remember { mutableStateOf(setOf<Int>()) }
+    var hour by remember { mutableStateOf(21) }
+    var minute by remember { mutableStateOf(0) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("New scheduled task") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.material3.OutlinedTextField(
+                    task, { task = it }, label = { Text("What should JARVIS do?") },
+                    placeholder = { Text("Open YouTube and tell me how many subscribers I have") },
+                    minLines = 2, modifier = Modifier.fillMaxWidth(),
+                )
+                Text("Days (none = once)", style = MaterialTheme.typography.labelMedium, color = Muted)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    DAY_NAMES.forEachIndexed { i, label ->
+                        val day = i + 1
+                        val on = day in days
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.weight(1f)
+                                .background(if (on) Accent.copy(alpha = 0.25f) else Color.Transparent, MaterialTheme.shapes.small)
+                                .border(1.dp, if (on) Accent else MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
+                                .clickable { days = if (on) days - day else days + day }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { Text(label, color = if (on) Accent else Muted) }
+                    }
+                }
+                TextButton(onClick = {
+                    android.app.TimePickerDialog(context, { _, h, m -> hour = h; minute = m }, hour, minute, true).show()
+                }) { Text("Time: ${app.shilex.android.automation.AutomationRules.clock(hour, minute)}") }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = task.isNotBlank(),
+                onClick = {
+                    val once = if (days.isEmpty()) app.shilex.android.automation.AutomationRules.nextClock(hour, minute, java.time.ZonedDateTime.now()).toInstant().toEpochMilli() else 0L
+                    onAdd(app.shilex.android.automation.Automation(System.currentTimeMillis(), task.trim().take(40), task.trim(), days, hour, minute, onceAt = once))
+                },
+            ) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
