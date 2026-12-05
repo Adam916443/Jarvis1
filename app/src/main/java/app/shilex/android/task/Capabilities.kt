@@ -85,10 +85,21 @@ object Capabilities {
     /** What a Telegram message may do: harmless things only, nothing that opens apps or sends to other people. */
     private val remoteOk = setOf(
         "get_current_datetime", "get_weather", "set_alarm", "set_timer", "reminder_set", "reminders_list",
-        "remember", "recall", "media_control", "device_control", "notifications_check", "calendar_list",
+        "remember", "media_control", "device_control",
     )
 
     fun allowedRemotely(tool: String): Boolean = tool in remoteOk
+
+    /**
+     * What a scheduled task may use with nobody watching: look, open and read, never type, send,
+     * call, schedule or change anything. Taps that need an Allow are refused (control/Unattended).
+     */
+    private val unattendedOk = setOf(
+        "get_current_datetime", "get_weather", "open_app", "youtube_search", "open_web_search",
+        "ui_read", "ui_scroll", "ui_key", "ui_click", "media_control",
+    )
+
+    fun allowedUnattended(tool: String): Boolean = tool in unattendedOk
 
     val tools: Set<String> get() = all.keys
 }

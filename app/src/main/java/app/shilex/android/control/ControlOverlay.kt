@@ -68,6 +68,10 @@ class ControlOverlay(private val service: AccessibilityService) {
      * a time: a second risky tap waits for the first answer.
      */
     suspend fun confirm(what: String): Boolean = oneCard.withLock {
+        if (Unattended.active) {
+            Diag.i("control: tap refused, nobody is watching a scheduled task")
+            return@withLock false
+        }
         if (service.getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
             Diag.i("control: risky tap cancelled (phone locked)")
             return@withLock false

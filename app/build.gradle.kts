@@ -17,7 +17,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         // Phones only (ONNX Runtime ships native code per CPU type).
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") + if (project.hasProperty("emulator")) listOf("x86_64") else emptyList() }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // The release key never enters the repo: scripts/android_release.py passes its path and
@@ -87,6 +88,9 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
     // Android's own org.json is a stub in local unit tests.
     testImplementation(libs.org.json)
 }

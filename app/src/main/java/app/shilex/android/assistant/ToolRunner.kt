@@ -94,7 +94,7 @@ class ToolRunner(
 
     private fun allowed(tool: String): Boolean = when {
         remote -> Capabilities.allowedRemotely(tool)
-        headless -> tool !in UNATTENDED_NO
+        headless -> Capabilities.allowedUnattended(tool)
         else -> true
     }
 
@@ -172,6 +172,7 @@ class ToolRunner(
 
     /** JARVIS's own Allow card, which only a finger can press. No card (control off): not allowed. */
     private suspend fun allowedAfterScreen(title: String): Boolean {
+        if (headless) return false
         val overlay = ControlService.instance?.overlay?.takeUnless { it.stopped } ?: return false
         return overlay.confirm("$title (asked after reading the screen)")
     }
@@ -305,10 +306,6 @@ class ToolRunner(
             note = { },
             endSoon = { },
             headless = true,
-        )
-
-        private val UNATTENDED_NO = setOf(
-            "end_conversation", "camera_look", "student_lock", "hand_to_user", "automation_add", "automation_delete", "reply_send",
         )
 
         fun remoteDeclarations(context: Context, http: OkHttpClient, scope: CoroutineScope): JSONArray =

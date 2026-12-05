@@ -80,6 +80,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("google_search", true)
         set(value) = prefs.edit().putBoolean("google_search", value).apply()
 
+    /** Send the results of scheduled tasks to the paired Telegram chat. Off: Telegram's servers can read those messages. */
+    var taskResultsToTelegram: Boolean
+        get() = prefs.getBoolean("task_results_telegram", false)
+        set(value) = prefs.edit().putBoolean("task_results_telegram", value).apply()
+
     /** What JARVIS calls the user in its greeting; empty = no name. */
     var userName: String
         get() = prefs.getString("user_name", "") ?: ""

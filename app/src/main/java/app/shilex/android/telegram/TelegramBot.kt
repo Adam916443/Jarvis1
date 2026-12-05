@@ -52,7 +52,15 @@ object TelegramBot {
 
     fun wanted(context: Context): Boolean = Settings(context).telegramOn && KeyVault(context).read(KeyVault.TELEGRAM_TOKEN) != null
 
-    fun newPairingCode(): String = Random.nextInt(100_000, 1_000_000).toString().also { pairingCode = it }
+    private var codeAt = 0L
+    private var wrongTries = 0
+
+    /** A fresh code: good for 10 minutes and 5 wrong guesses. */
+    fun newPairingCode(): String = Random.nextInt(100_000, 1_000_000).toString().also {
+        pairingCode = it
+        codeAt = System.currentTimeMillis()
+        wrongTries = 0
+    }
 
     /** Starts or stops the polling loop to match the settings. */
     @Synchronized
@@ -72,7 +80,7 @@ object TelegramBot {
         val app = context.applicationContext
         val chat = Settings(app).telegramChat
         val token = KeyVault(app).read(KeyVault.TELEGRAM_TOKEN)
-        if (chat == 0L || token == null || !Settings(app).telegramOn) return
+        if (chat == 0L || token == null || !Settings(app).telegramOn || !Settings(app).taskResultsToTelegram) return
         send(OkHttpClient(), token, chat, text)
     }
 
@@ -121,8 +129,13 @@ object TelegramBot {
         val text = message.optString("text").trim()
         val owner = settings.telegramChat
         if (owner == 0L) {
+            if (pairingCode != null && System.currentTimeMillis() - codeAt > CODE_MS) pairingCode = null
             val code = pairingCode
             val given = Regex("^/pair\\s+(\\d{6})$").find(text)?.groupValues?.get(1)
+            if (code != null && given != null && given != code && ++wrongTries >= MAX_WRONG) {
+                pairingCode = null
+                Diag.w("telegram: pairing code burned after wrong guesses")
+            }
             if (code != null && given == code) {
                 settings.telegramChat = chat
                 pairingCode = null
@@ -204,6 +217,8 @@ object TelegramBot {
     }
 
     private const val MAX_AUDIO = 4_000_000L
+    private const val CODE_MS = 10 * 60_000L
+    private const val MAX_WRONG = 5
 
     private class BadToken : Exception()
 }

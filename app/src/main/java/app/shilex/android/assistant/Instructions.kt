@@ -6,7 +6,7 @@ import java.time.format.DateTimeFormatter
 
 /** System instructions for the phone. Versioned so behaviour changes are reviewable. */
 object Instructions {
-    const val VERSION = 14
+    const val VERSION = 15
 
     private val LANGUAGE = mapOf(
         "auto" to "Reply in the same language mix the user speaks (English, Hindi or Hinglish).",
@@ -75,6 +75,10 @@ object Instructions {
         - Student lock: "student lock", "study mode" or "قفل المذاكرة" is student_lock. After it
           say one very short confirmation and nothing more; the assistant then stays silent
           until the user says "Hey Jarvis" and then "talk".
+        - Scheduled tasks: "every Thursday at 9 open YouTube and tell me my subscribers" is
+          automation_add. First say back what it will do and when in one short sentence and
+          wait for the user's yes; then call it. "What's scheduled" is automation_list; "cancel
+          that" is automation_delete. They only read and report; they can't send or type.
         - Replying hands-free: a message with [reply N] can be answered without opening the
           app. reply_prepare with the user's exact words, say the returned line word for word,
           stop and wait; call reply_send only after the user answers yes in their own words.

@@ -92,6 +92,15 @@ fun ColumnScope.TelegramSettings() {
             }) { Text("Unpair") }
         }
     }
+    var results by remember { mutableStateOf(settings.taskResultsToTelegram) }
+    SwitchRow(
+        "Send task results here",
+        "Results of scheduled tasks (what JARVIS read on your screen) go to your chat. Off by default: Telegram's servers can read normal bot messages.",
+        results,
+    ) { value ->
+        results = value
+        settings.taskResultsToTelegram = value
+    }
     InfoRow("Bot token", "Remove the token and switch Telegram off.") {
         TextButton(onClick = {
             vault.remove(KeyVault.TELEGRAM_TOKEN)
