@@ -37,6 +37,7 @@ import app.shilex.android.tools.MemoryTools
 import app.shilex.android.tools.SessionTools
 import app.shilex.android.tools.StudyTools
 import app.shilex.android.tools.VisionTools
+import app.shilex.android.tools.AutomationTools
 import app.shilex.android.tools.NotifyTools
 import app.shilex.android.tools.ReminderTools
 import app.shilex.android.tools.Results
