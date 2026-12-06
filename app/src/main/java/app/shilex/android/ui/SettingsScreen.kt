@@ -270,6 +270,18 @@ fun SettingsScreen(assistant: AssistantViewModel) {
                     "Nothing is recorded. The diagnostic log keeps timings and states, never your words.",
             )
             InfoRow("Standby", "Between requests only the wake word runs; Gemini is disconnected.")
+            InfoRow(
+                "Problem report",
+                "Shares the last lines of the diagnostic log (timings, states and error codes; never your words or keys) so you can send them to whoever is fixing the app.",
+            ) {
+                TextButton(onClick = {
+                    val text = runCatching {
+                        java.io.File(context.filesDir, app.shilex.android.DiagFile.NAME).readLines().takeLast(120).joinToString("\n")
+                    }.getOrDefault("").ifBlank { "The log is empty." }
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                    context.startActivity(Intent.createChooser(send, "Share log").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }) { Text("Share") }
+            }
             val memory = remember { MemoryStore(context) }
             var notes by remember { mutableStateOf(memory.notes().size) }
             LifecycleResumeEffect(Unit) {

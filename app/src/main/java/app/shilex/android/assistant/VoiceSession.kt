@@ -110,7 +110,12 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
     suspend fun saveKey(key: String): String? {
         val trimmed = key.trim()
         if (trimmed.isEmpty()) return "Paste your Gemini key first."
-        return when (val result = checkGeminiKey(http, trimmed, settings.model)) {
+        var result: KeyCheckResult = KeyCheckResult.Problem("The voice model wasn't found for this key.")
+        for (model in models()) {
+            result = checkGeminiKey(http, trimmed, model)
+            if (!(result is KeyCheckResult.Problem && "wasn't found" in result.message)) break
+        }
+        return when (result) {
             // A busy key is still a real key: keep it, it works again when its limit resets.
             KeyCheckResult.Ok, KeyCheckResult.Busy -> {
                 GeminiKeys.add(app, trimmed)
@@ -129,6 +134,7 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
 
     /** Call only after the mic is allowed. [firstText], heard or typed, goes to Gemini as the user's turn. */
     fun start(firstText: String? = null) {
+        modelTry = 0
         if (StudyLock.active) StudyLock.stop(app) // starting a session on purpose (mic tap, typed text) ends student lock
         // Typed during a session (floating orb): send now, or once connected.
         if (wanted && firstText != null) return tools.userSpoke(firstText).also {
@@ -267,9 +273,9 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
         }
         _state.update { it.copy(phase = Phase.Connecting, problem = null) }
         connectAt = SystemClock.elapsedRealtime()
-        Diag.i("socket: connecting (try ${retries + 1}, resume=${resumeHandle != null}, model=${settings.model})")
+        Diag.i("socket: connecting (try ${retries + 1}, resume=${resumeHandle != null}, model=${models()[modelTry.coerceAtMost(models().size - 1)]})")
         val setup = LiveProtocol.Setup(
-            model = settings.model,
+            model = models()[modelTry.coerceAtMost(models().size - 1)],
             systemInstruction = Instructions.build(
                 settings.replyLanguage,
                 java.time.ZonedDateTime.now(),
@@ -289,6 +295,7 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
             LiveEvent.SetupComplete -> {
                 Diag.i("socket: ready in ${SystemClock.elapsedRealtime() - connectAt} ms")
                 retries = 0
+                if (modelTry > 0) settings.model = models()[modelTry.coerceAtMost(models().size - 1)] // remember the one that worked
                 if (!mic.start()) {
                     stop("mic busy")
                     _state.update { it.copy(problem = "Another app is using the microphone.") }
@@ -364,6 +371,10 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
     }
 
     @Volatile private var currentKey: String? = null
+    @Volatile private var modelTry = 0
+
+    /** The chosen voice model first, then the others to fall back on. */
+    private fun models(): List<String> = (listOf(settings.model) + Settings.FALLBACK_MODELS).distinct()
 
     override fun onClosed(problem: String?) {
         mic.stop()
@@ -371,6 +382,15 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
         if (problem == LiveProtocol.SETTING_REJECTED && settings.googleSearch) {
             settings.googleSearch = false
             Diag.w("socket: Google Search refused, turned off")
+            scope.launch { if (wanted) connect() }
+            return
+        }
+        if ((problem == LiveProtocol.RATE_LIMIT || problem == LiveProtocol.NO_MODEL) && modelTry + 1 < models().size &&
+            (problem == LiveProtocol.NO_MODEL || currentKey?.let { GeminiKeys.count(app) <= 1 } != false)
+        ) {
+            // This key can't use this voice model (or has no quota for it): try the next model.
+            modelTry++
+            Diag.w("socket: trying voice model #$modelTry")
             scope.launch { if (wanted) connect() }
             return
         }

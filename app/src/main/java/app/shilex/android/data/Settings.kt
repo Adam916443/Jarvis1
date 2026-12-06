@@ -8,7 +8,8 @@ class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     var model: String
-        get() = prefs.getString("model", DEFAULT_MODEL) ?: DEFAULT_MODEL
+        // The old default (a preview Google now calls legacy) is replaced by the current one.
+        get() = prefs.getString("model", DEFAULT_MODEL)?.takeUnless { it == OLD_DEFAULT } ?: DEFAULT_MODEL
         set(value) = prefs.edit().putString("model", value).apply()
 
     var voice: String
@@ -125,6 +126,10 @@ class Settings(context: Context) {
     val speechLanguages: List<String> = listOf("en-IN", "hi-IN")
 
     companion object {
-        const val DEFAULT_MODEL = "gemini-3.1-flash-live-preview"
+        const val DEFAULT_MODEL = "gemini-3.8-live"
+        private const val OLD_DEFAULT = "gemini-3.1-flash-live-preview"
+
+        /** Tried in this order when Gemini refuses or doesn't know a voice model for this key. */
+        val FALLBACK_MODELS = listOf("gemini-3.8-live", "gemini-3.1-flash-live-preview", "gemini-2.5-flash-native-audio-preview-12-2025")
     }
 }
