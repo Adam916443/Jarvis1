@@ -159,13 +159,19 @@ object LiveProtocol {
         RATE.find(mime)?.groupValues?.get(1)?.toIntOrNull() ?: DEFAULT_OUTPUT_RATE
 
     /** A short, user-facing reason for a closed session. Never includes the key. */
+    const val RATE_LIMIT = "Gemini rate limit reached. Try again in a minute."
+    const val KEY_REJECTED = "Gemini rejected the key. Check it in settings."
+    const val SETTING_REJECTED = "Gemini refused a setting (Google Search). It was turned off; try again."
+
+    private val QUOTA = Regex("\\bquota\\b|rate.?limit|resource.?exhausted|exceeded your|too many requests|\\b429\\b")
+    private val SEARCH = Regex("google.?search|search.?grounding|tools? (is|are) not supported|invalid.?argument")
+
     fun describeClose(code: Int, reason: String): String {
         val lower = reason.lowercase()
         return when {
-            "api key" in lower || "permission" in lower || "unauth" in lower ->
-                "Gemini rejected the key. Check it in settings."
-            "quota" in lower || "exceeded" in lower || "rate" in lower ->
-                "Gemini rate limit reached. Try again in a minute."
+            "api key" in lower || "permission" in lower || "unauth" in lower -> KEY_REJECTED
+            QUOTA.containsMatchIn(lower) || code == 429 -> RATE_LIMIT
+            SEARCH.containsMatchIn(lower) -> SETTING_REJECTED
             "not found" in lower || "model" in lower -> "That Gemini voice model wasn't found."
             code == 1000 -> "Gemini ended the session."
             else -> "Lost the connection to Gemini."

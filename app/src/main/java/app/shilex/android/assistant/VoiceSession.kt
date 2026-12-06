@@ -14,6 +14,7 @@ import app.shilex.android.audio.VOICE_LEVEL
 import app.shilex.android.audio.headphonesConnected
 import app.shilex.android.audio.pcmLevel
 import app.shilex.android.data.KeyCheckResult
+import app.shilex.android.data.GeminiKeys
 import app.shilex.android.data.KeyVault
 import app.shilex.android.data.Settings
 import app.shilex.android.data.checkGeminiKey
@@ -110,8 +111,9 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
         val trimmed = key.trim()
         if (trimmed.isEmpty()) return "Paste your Gemini key first."
         return when (val result = checkGeminiKey(http, trimmed, settings.model)) {
-            KeyCheckResult.Ok -> {
-                vault.write(KeyVault.GEMINI_KEY, trimmed)
+            // A busy key is still a real key: keep it, it works again when its limit resets.
+            KeyCheckResult.Ok, KeyCheckResult.Busy -> {
+                GeminiKeys.add(app, trimmed)
                 _state.update { it.copy(hasKey = true, problem = null) }
                 null
             }
@@ -121,7 +123,7 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
 
     fun forgetKey() {
         stop("key removed")
-        vault.remove(KeyVault.GEMINI_KEY)
+        GeminiKeys.clear(app)
         _state.update { it.copy(hasKey = false) }
     }
 
@@ -256,7 +258,8 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
     }
 
     private fun connect() {
-        val key = vault.read(KeyVault.GEMINI_KEY)
+        val key = GeminiKeys.pick(app)
+        currentKey = key
         if (key == null) {
             wanted = false
             _state.update { it.copy(hasKey = false, phase = Phase.Off) }
@@ -360,9 +363,37 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
         }
     }
 
+    @Volatile private var currentKey: String? = null
+
     override fun onClosed(problem: String?) {
         mic.stop()
         if (!wanted) return
+        if (problem == LiveProtocol.SETTING_REJECTED && settings.googleSearch) {
+            settings.googleSearch = false
+            Diag.w("socket: Google Search refused, turned off")
+            scope.launch { if (wanted) connect() }
+            return
+        }
+        if (problem == LiveProtocol.RATE_LIMIT) {
+            // Don't hammer a key that is out of quota: switch to another account's key, or stop and say so.
+            val other = currentKey?.let { GeminiKeys.limited(app, it) } == true
+            Diag.w("socket: rate limit, other key available=$other")
+            if (other && retries < MAX_RETRIES) {
+                retries++
+                scope.launch { if (wanted) connect() }
+            } else {
+                stop("rate limit")
+                _state.update {
+                    it.copy(problem = "Gemini says this key has used its limit. Wait a few minutes, or add a key from another Google account in Settings.")
+                }
+            }
+            return
+        }
+        if (problem == LiveProtocol.KEY_REJECTED) {
+            stop("key rejected")
+            _state.update { it.copy(problem = problem) }
+            return
+        }
         if (retries < MAX_RETRIES) {
             retries++
             Diag.w("socket: lost, retry $retries of $MAX_RETRIES")

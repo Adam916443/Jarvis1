@@ -95,5 +95,12 @@ class LiveProtocolTest {
         assertTrue("key" in LiveProtocol.describeClose(1007, "API key not valid. Please pass a valid API key."))
         assertTrue("rate limit" in LiveProtocol.describeClose(1011, "You exceeded your current quota"))
         assertEquals("Lost the connection to Gemini.", LiveProtocol.describeClose(-1, ""))
+        // "generate" contains "rate": it must not be mistaken for a rate limit.
+        assertEquals(
+            "Lost the connection to Gemini.",
+            LiveProtocol.describeClose(1011, "Internal error in BidiGenerateContent"),
+        )
+        assertEquals(LiveProtocol.RATE_LIMIT, LiveProtocol.describeClose(429, ""))
+        assertEquals(LiveProtocol.SETTING_REJECTED, LiveProtocol.describeClose(1007, "Request contains an invalid argument."))
     }
 }

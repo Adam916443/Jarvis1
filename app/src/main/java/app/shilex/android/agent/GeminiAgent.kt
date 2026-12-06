@@ -52,7 +52,7 @@ class GeminiAgent(
      * afterwards in place of any bulky data (a voice message is not stored).
      */
     suspend fun reply(parts: List<JSONObject>, kept: String): String {
-        val key = KeyVault(context).read(KeyVault.GEMINI_KEY) ?: throw AgentException("Add your Gemini key in the JARVIS app first.")
+        val key = app.shilex.android.data.GeminiKeys.pick(context) ?: throw AgentException("Add your Gemini key in the JARVIS app first.")
         val now = System.currentTimeMillis()
         if (now - lastAt > IDLE_MS) history.clear()
         lastAt = now
@@ -130,6 +130,7 @@ class GeminiAgent(
                 if (!response.isSuccessful) {
                     val why = runCatching { JSONObject(raw).getJSONObject("error").optString("message") }.getOrDefault("").take(180)
                     Diag.w("agent: gemini http ${response.code}")
+                    if (response.code == 429) app.shilex.android.data.GeminiKeys.limited(context, key)
                     throw AgentException("Gemini error ${response.code}${if (why.isNotEmpty()) ": $why" else ""}", retryable = response.code == 429 || response.code >= 500)
                 }
                 raw

@@ -183,7 +183,7 @@ object ScreenTools {
             val pkg = service.foregroundPackage()
             if (pkg == host.context.packageName) return Results.failed("own_screen", "That's ${Branding.ASSISTANT_NAME} itself.")
             if (ControlRules.blocked(pkg)) return blocked("this app")
-            val key = KeyVault(host.context).read(KeyVault.GEMINI_KEY)
+            val key = app.shilex.android.data.GeminiKeys.pick(host.context)
                 ?: return Results.failed("no_key", "Looking at the screen needs the Gemini key.")
             val shot = service.screenshot() ?: return Results.failed(
                 "no_sight",

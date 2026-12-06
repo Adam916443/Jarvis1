@@ -32,7 +32,7 @@ object BookingTools {
      */
     private suspend fun setCity(control: ControlService, host: ToolHost, city: String): JSONObject? {
         if (city.isBlank() || shows(control, city)) return null
-        val key = KeyVault(host.context).read(KeyVault.GEMINI_KEY)
+        val key = app.shilex.android.data.GeminiKeys.pick(host.context)
         val shot = control.screenshot()
         val seen = if (key != null && shot != null) SightAim(host.http, key).locate(shot, CITY_TARGET) else null
         if (seen is SightAim.Outcome.Found) {

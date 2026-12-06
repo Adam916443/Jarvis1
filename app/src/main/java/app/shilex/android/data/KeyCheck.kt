@@ -9,8 +9,14 @@ import java.io.IOException
 
 sealed interface KeyCheckResult {
     data object Ok : KeyCheckResult
+
+    /** Gemini answered "too many requests": the key looks real but is at its limit right now. */
+    data object Busy : KeyCheckResult
     data class Problem(val message: String) : KeyCheckResult
 }
+
+private fun reason(body: String): String =
+    runCatching { JSONObject(body).getJSONObject("error").optString("message") }.getOrDefault("").take(90).let { if (it.isEmpty()) "" else ": $it" }
 
 /** Asks Gemini about the voice model with this key, before the key is saved. */
 suspend fun checkGeminiKey(http: OkHttpClient, key: String, model: String): KeyCheckResult =
@@ -35,8 +41,8 @@ suspend fun checkGeminiKey(http: OkHttpClient, key: String, model: String): KeyC
                         }
                     }
                     response.code == 404 -> KeyCheckResult.Problem("The voice model wasn't found for this key.")
-                    response.code == 429 -> KeyCheckResult.Problem("Gemini rate limit reached. Try again in a minute.")
-                    response.code in 400..403 -> KeyCheckResult.Problem("Gemini rejected this key. Check it and try again.")
+                    response.code == 429 -> KeyCheckResult.Busy
+                    response.code in 400..403 -> KeyCheckResult.Problem("Gemini rejected this key (${response.code}${reason(body)}). Check it and try again.")
                     else -> KeyCheckResult.Problem("Gemini didn't answer (${response.code}). Try again.")
                 }
             }
