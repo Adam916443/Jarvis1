@@ -67,9 +67,7 @@ fun SettingsScreen(assistant: AssistantViewModel) {
         }
 
         Section("Gemini") {
-            InfoRow("API key", "Your own key, encrypted with Android Keystore on this phone. Used only for requests the phone can't handle. Gemini usage counts against your key's limits.") {
-                TextButton(onClick = assistant::forgetKey) { Text("Replace") }
-            }
+            GeminiKeysManager(assistant)
             InfoRow("Default assistant", "Long-press Home or swipe from a corner to talk.") {
                 TextButton(onClick = { open(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS) }) { Text("Open") }
             }
@@ -153,6 +151,10 @@ fun SettingsScreen(assistant: AssistantViewModel) {
             ) {
                 TextButton(onClick = { open(Settings.ACTION_USAGE_ACCESS_SETTINGS) }) { Text(if (usageOk) "Change" else "Allow") }
             }
+        }
+
+        Section("My voice") {
+            SpeakerSettings()
         }
 
         Section("Telegram") {

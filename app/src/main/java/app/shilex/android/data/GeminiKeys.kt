@@ -50,4 +50,27 @@ object GeminiKeys {
     }
 
     fun count(context: Context): Int = all(context).size
+
+    fun isResting(key: String): Boolean = synchronized(resting) { (resting[key] ?: 0L) > System.currentTimeMillis() }
+
+    /** Removes one key; the next one (if any) becomes the first. */
+    fun remove(context: Context, key: String) {
+        val rest = all(context).filter { it != key }
+        val vault = KeyVault(context)
+        if (rest.isEmpty()) {
+            clear(context)
+            return
+        }
+        vault.write(KeyVault.GEMINI_KEY, rest.first())
+        if (rest.size == 1) vault.remove(MORE) else vault.write(MORE, rest.drop(1).joinToString("\n"))
+        synchronized(resting) { resting.remove(key) }
+    }
+
+    /** Makes [key] the one tried first. */
+    fun makeFirst(context: Context, key: String) {
+        if (key in all(context)) add(context, key)
+    }
+
+    /** "AIza…x9Kq": enough to tell the keys apart, never the whole secret. */
+    fun mask(key: String): String = if (key.length <= 10) "••••" else key.take(4) + "…" + key.takeLast(4)
 }

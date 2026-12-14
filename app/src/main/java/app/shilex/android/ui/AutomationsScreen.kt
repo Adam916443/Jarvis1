@@ -157,9 +157,7 @@ private fun Scheduled() {
             color = Muted,
             modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
         )
-        if (app.shilex.android.control.ControlService.instance == null) {
-            Text("Phone control is off: turn it on in Settings or tasks can't tap through apps.", style = MaterialTheme.typography.bodySmall, color = Warning, modifier = Modifier.padding(bottom = 6.dp))
-        }
+        ReadyCheck()
         if (list.isEmpty()) Text("None yet. Try \"every Thursday at 9 open YouTube and tell me how many subscribers I have\".", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(bottom = 8.dp))
         list.forEach { a ->
             val next = app.shilex.android.automation.AutomationRules.next(a, java.time.ZonedDateTime.now())
@@ -241,4 +239,47 @@ private fun AddScheduled(onDismiss: () -> Unit, onAdd: (app.shilex.android.autom
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+/** What a task needs to run on its own, each with a button to fix it. Android blocks hidden phone use otherwise. */
+@Composable
+private fun ReadyCheck() {
+    val context = LocalContext.current
+    var tick by remember { mutableStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        tick++
+        onPauseOrDispose { }
+    }
+    val alarms = context.getSystemService(android.app.AlarmManager::class.java)
+    val power = context.getSystemService(android.os.PowerManager::class.java)
+    val rows = listOf(
+        Triple("Phone control (accessibility)", app.shilex.android.control.ControlService.instance != null) {
+            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        },
+        Triple("Exact alarms (runs on time)", android.os.Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
+            context.startActivity(
+                android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:${context.packageName}"))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        },
+        Triple("Display over other apps (opens apps by itself)", android.provider.Settings.canDrawOverlays(context)) {
+            context.startActivity(
+                android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:${context.packageName}"))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        },
+        Triple("Battery: unrestricted", power.isIgnoringBatteryOptimizations(context.packageName)) {
+            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        },
+    )
+    if (tick >= 0 && rows.any { !it.second }) {
+        Text("Before tasks can run by themselves:", style = MaterialTheme.typography.labelMedium, color = Warning, modifier = Modifier.padding(bottom = 2.dp))
+    }
+    rows.forEach { (label, ok, fix) ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (ok) "✓" else "✗", color = if (ok) Accent else Warning, modifier = Modifier.padding(end = 8.dp))
+            Text(label, style = MaterialTheme.typography.bodySmall, color = if (ok) Muted else MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+            if (!ok) TextButton(onClick = fix) { Text("Fix") }
+        }
+    }
 }

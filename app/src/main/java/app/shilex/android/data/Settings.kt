@@ -86,6 +86,16 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("task_results_telegram", false)
         set(value) = prefs.edit().putBoolean("task_results_telegram", value).apply()
 
+    /** Only the owner's voice wakes JARVIS (speaker/SpeakerLock); needs the voiceprint taught first. */
+    var speakerLock: Boolean
+        get() = prefs.getBoolean("speaker_lock", false)
+        set(value) = prefs.edit().putBoolean("speaker_lock", value).apply()
+
+    /** Strictness of the voice lock: negative = looser, positive = stricter (added to the threshold). */
+    var speakerBias: Float
+        get() = prefs.getFloat("speaker_bias", 0f)
+        set(value) = prefs.edit().putFloat("speaker_bias", value).apply()
+
     /** What JARVIS calls the user in its greeting; empty = no name. */
     var userName: String
         get() = prefs.getString("user_name", "") ?: ""

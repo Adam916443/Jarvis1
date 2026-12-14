@@ -125,3 +125,26 @@ val fetchVoskModel by tasks.registering {
 
 android.sourceSets["main"].assets.srcDir(voskAssets)
 tasks.named("preBuild") { dependsOn(fetchVoskModel) }
+
+// WeSpeaker ResNet34 speaker model (ONNX, 26 MB, from the sherpa-onnx model releases) for the
+// "only wake for my voice" lock. Downloaded once at build time, pinned by SHA-256, debug builds only
+// (the pretrained weights come from VoxCeleb, so check their terms before a release build).
+val speakerSha256 = "6928c40c3b5c695352998c261cb6f2250c4e52a991e324c0f63c2e10fe7c31f8"
+val speakerAssets = layout.buildDirectory.dir("generated/speaker-assets")
+
+val fetchSpeakerModel by tasks.registering {
+    val out = speakerAssets.get().asFile
+    outputs.dir(out)
+    doLast {
+        val target = out.resolve("speaker/wespeaker.onnx")
+        fun digest() = MessageDigest.getInstance("SHA-256").digest(target.readBytes()).joinToString("") { "%02x".format(it) }
+        if (target.exists() && digest() == speakerSha256) return@doLast
+        target.parentFile.mkdirs()
+        uri("https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/wespeaker_en_voxceleb_resnet34.onnx")
+            .toURL().openStream().use { input -> target.outputStream().use { input.copyTo(it) } }
+        check(digest() == speakerSha256) { "Speaker model download doesn't match its pinned hash (${digest()})" }
+    }
+}
+
+android.sourceSets["debug"].assets.srcDir(speakerAssets)
+tasks.named("preBuild") { dependsOn(fetchSpeakerModel) }

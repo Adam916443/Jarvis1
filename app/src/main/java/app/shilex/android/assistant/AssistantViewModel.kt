@@ -105,6 +105,8 @@ class AssistantViewModel(app: Application) : AndroidViewModel(app) {
 
     fun forgetKey() = session.forgetKey()
 
+    fun removeKey(key: String) = session.removeKey(key)
+
     fun start() = session.start()
 
     /** Typed text starts (or joins) a conversation. Call only after the mic is allowed. */

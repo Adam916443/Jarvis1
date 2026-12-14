@@ -126,6 +126,14 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
         }
     }
 
+    fun removeKey(key: String) {
+        GeminiKeys.remove(app, key)
+        if (GeminiKeys.count(app) == 0) {
+            stop("key removed")
+            _state.update { it.copy(hasKey = false) }
+        }
+    }
+
     fun forgetKey() {
         stop("key removed")
         GeminiKeys.clear(app)

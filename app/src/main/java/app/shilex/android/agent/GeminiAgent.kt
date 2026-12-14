@@ -107,7 +107,11 @@ class GeminiAgent(
         runner.userSpoke()
         runner.handle(calls)
         return try {
-            withTimeout(toolsTimeoutMs) { done.await() }.also { runner.openPending() }
+            withTimeout(toolsTimeoutMs) { done.await() }.also {
+                runner.openPending()
+                // An app opened for the task needs a moment before the next screen read.
+                if (mode == Mode.Headless) kotlinx.coroutines.delay(2_500L)
+            }
         } catch (_: TimeoutCancellationException) {
             calls.map { FunctionResult(it.id, it.name, JSONObject().put("status", "failed").put("message", "That took too long.")) }
         }

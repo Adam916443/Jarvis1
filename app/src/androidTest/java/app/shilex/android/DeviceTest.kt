@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import app.shilex.android.automation.Automation
 import app.shilex.android.automation.AutomationStore
 import app.shilex.android.data.KeyVault
@@ -61,6 +62,23 @@ class DeviceTest {
         assertTrue(file.exists())
         assertFalse(file.readText().startsWith("{"))
         file.delete()
+    }
+
+    /** The whole voiceprint pipeline on Android (features + ONNX model) must agree with the Python reference. */
+    @Test fun voiceprintMatchesReference() {
+        assertTrue("speaker model must be in the debug assets", app.shilex.android.speaker.SpeakerModel.available(context))
+        val golden = org.json.JSONObject(InstrumentationRegistry.getInstrumentation().context.assets.open("speaker_golden.json").bufferedReader().readText())
+        var state = 12345L
+        val pcm = ShortArray(24_000) { n ->
+            state = (state * 1103515245L + 12345L) and 0x7fffffffL
+            val noise = (state / 2147483648.0 - 0.5) * 2000.0
+            val v = 6000 * Math.sin(2 * Math.PI * 220 * n / 16000) + 3000 * Math.sin(2 * Math.PI * 1330 * n / 16000) * Math.sin(2 * Math.PI * 3 * n / 16000) + noise
+            Math.round(v).toShort()
+        }
+        val print = app.shilex.android.speaker.SpeakerModel(context).embed(pcm)!!
+        val want = golden.getJSONArray("emb").let { a -> FloatArray(a.length()) { a.getDouble(it).toFloat() } }
+        val cos = app.shilex.android.speaker.SpeakerModel.cosine(print, want)
+        assertTrue("voiceprint differs from the reference (cosine $cos)", cos > 0.99f)
     }
 
     @Test fun appStartsWithoutCrashing() {

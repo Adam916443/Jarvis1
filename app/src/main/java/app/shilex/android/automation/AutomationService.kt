@@ -49,10 +49,19 @@ class AutomationService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        ServiceCompat.startForeground(
-            this, ID, notification("Getting ready…"),
-            if (android.os.Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0,
-        )
+        val promoted = runCatching {
+            ServiceCompat.startForeground(
+                this, ID, notification("Getting ready…"),
+                if (android.os.Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0,
+            )
+        }
+        if (promoted.isFailure) {
+            // Android refuses background foreground services in some moments (e.g. right after boot).
+            Diag.w("automation: can't run in the foreground now (${promoted.exceptionOrNull()?.javaClass?.simpleName})")
+            AutomationScheduler.askForTap(this)
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (job?.isActive != true) {
             running = true
             job = scope.launch {

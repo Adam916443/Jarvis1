@@ -105,6 +105,12 @@ object AutomationScheduler {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
+    /** Tells the user a task is waiting and one tap on this notification lets it run. */
+    fun askForTap(context: Context) {
+        val waiting = AutomationStore(context).all().firstOrNull { it.duePending != 0L } ?: return
+        tapNotification(context, waiting.title)
+    }
+
     private fun tapNotification(context: Context, title: String) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Scheduled tasks", NotificationManager.IMPORTANCE_HIGH))

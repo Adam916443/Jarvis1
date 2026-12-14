@@ -56,7 +56,7 @@ class WakeListener(private val context: Context, private val onWake: () -> Unit)
      */
     private fun listen(detector: WakeWordModel, first: Mic) {
         var mic: Mic? = first
-        val recent = Array(PREROLL_CHUNKS) { ShortArray(WakeWordModel.CHUNK) }
+        val recent = ring
         var next = 0
         val gate = SpeechGate()
         val stats = GateStats()
@@ -71,6 +71,7 @@ class WakeListener(private val context: Context, private val onWake: () -> Unit)
                 val chunk = recent[next]
                 if (!current.read(chunk)) continue
                 next = (next + 1) % PREROLL_CHUNKS
+                ringNext = next
                 // Music keeps the model on: its loudness would hide a voice from the gate.
                 val open = gate.open(chunk) || current.echoCancel
                 stats.add(open, gate.background)
@@ -89,6 +90,17 @@ class WakeListener(private val context: Context, private val onWake: () -> Unit)
         }
     }
 
+    // The last 2.5 s of audio (the loop writes it), kept for the voice check.
+    private val ring = Array(PREROLL_CHUNKS) { ShortArray(WakeWordModel.CHUNK) }
+    @Volatile private var ringNext = 0
+
+    private fun recentAudio(): ShortArray {
+        val out = ShortArray(PREROLL_CHUNKS * WakeWordModel.CHUNK)
+        val start = ringNext
+        for (i in 0 until PREROLL_CHUNKS) ring[(start + i) % PREROLL_CHUNKS].copyInto(out, i * WakeWordModel.CHUNK)
+        return out
+    }
+
     private var lastWake = 0L
     private var lastNearMiss = 0L
 
@@ -102,7 +114,12 @@ class WakeListener(private val context: Context, private val onWake: () -> Unit)
         if ((score >= THRESHOLD || matched) && now - lastWake > COOLDOWN_MS) {
             lastWake = now
             Diag.i("wake: heard (score %.2f, voice %s%s)".format(score, voice?.second?.let { "%.3f".format(it) } ?: "-", note))
-            main.post(onWake)
+            // Only the owner's voice may wake it, if they taught it one (speaker/SpeakerLock).
+            when (val verdict = app.shilex.android.speaker.SpeakerLock.judge(context, recentAudio())) {
+                app.shilex.android.speaker.SpeakerLock.Verdict.Allow -> main.post(onWake)
+                is app.shilex.android.speaker.SpeakerLock.Verdict.Reject -> Diag.i("wake: ignored, not the owner's voice (%.2f)".format(verdict.score))
+                is app.shilex.android.speaker.SpeakerLock.Verdict.Captured -> Diag.i("wake: used as a voice sample")
+            }
         } else if (score >= VOICE_GATE && now - lastNearMiss > 1_000 && now - lastWake > COOLDOWN_MS) {
             // Numbers only, to tune the thresholds for real voices.
             lastNearMiss = now
