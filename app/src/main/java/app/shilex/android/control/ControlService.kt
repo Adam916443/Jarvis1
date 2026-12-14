@@ -209,6 +209,9 @@ class ControlService : AccessibilityService() {
 
     private fun tap(x: Float, y: Float) = swipe(x, y, x, y, durationMs = 60)
 
+    /** A swipe from one screen point to another (for games). */
+    fun swipeBy(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long = 300): Boolean = swipe(x1, y1, x2, y2, durationMs)
+
     private fun swipe(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long = 300): Boolean {
         val path = Path().apply {
             moveTo(x1, y1)

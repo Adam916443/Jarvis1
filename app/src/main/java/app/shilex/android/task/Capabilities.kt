@@ -36,6 +36,8 @@ object Capabilities {
         Capability("automation_add", "Schedule a task", Risk.Medium),
         Capability("automation_list", "List scheduled tasks", Risk.Low),
         Capability("automation_delete", "Delete a scheduled task", Risk.Medium),
+        Capability("play_game", "Play a game", Risk.Medium),
+        Capability("game_stop", "Stop the game", Risk.Low),
         Capability("open_web_search", "Search the web", Risk.Low),
         Capability("ui_read", "Read the screen", Risk.Medium),
         Capability("notifications_check", "Check notifications", Risk.Medium),

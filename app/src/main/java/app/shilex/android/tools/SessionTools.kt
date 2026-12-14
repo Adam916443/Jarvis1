@@ -16,6 +16,7 @@ object SessionTools {
         )
 
         override suspend fun run(args: JSONObject, host: ToolHost): JSONObject {
+            if (app.shilex.android.game.GamePlayer.active) app.shilex.android.game.GamePlayer.stop("You stopped it.")
             host.endSessionSoon()
             return Results.done("Ending the conversation now. Say nothing more.")
         }

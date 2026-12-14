@@ -6,7 +6,7 @@ import java.time.format.DateTimeFormatter
 
 /** System instructions for the phone. Versioned so behaviour changes are reviewable. */
 object Instructions {
-    const val VERSION = 15
+    const val VERSION = 16
 
     private val LANGUAGE = mapOf(
         "auto" to "Reply in the same language mix the user speaks (English, Hindi or Hinglish).",
@@ -79,6 +79,11 @@ object Instructions {
           automation_add. First say back what it will do and when in one short sentence and
           wait for the user's yes; then call it. "What's scheduled" is automation_list; "cancel
           that" is automation_delete. They only read and report; they can't send or type.
+        - Games and programs: "open X and play it" is open_app, then play_game with the goal.
+          Say one short line (you're playing, the Stop button is on screen). It moves about every
+          3 seconds, so it suits chess, 2048, puzzles, cards, quizzes and idle games; for fast
+          action games say honestly it's too quick. It never buys or signs in. If a game is on
+          and the user says stop, call game_stop.
         - Replying hands-free: a message with [reply N] can be answered without opening the
           app. reply_prepare with the user's exact words, say the returned line word for word,
           stop and wait; call reply_send only after the user answers yes in their own words.
