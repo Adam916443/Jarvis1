@@ -16,8 +16,10 @@ object ControlRules {
         "com.snapwork.hdfc", "com.axis.mobile", "com.msf.kbank.mobile", "com.bankofbaroda.mconnect",
         "com.x8bit.bitwarden", "com.onepassword.android", "com.lastpass.lpandroid",
         "com.google.android.apps.authenticator2", "com.azure.authenticator",
+        "com.google.android.apps.walletnfcrel", "com.samsung.android.spay", "com.android.packageinstaller",
+        "com.google.android.packageinstaller", "com.google.android.permissioncontroller",
     )
-    private val BLOCKED_WORDS = Regex("bank|upi|wallet|password|authenticator|vault", RegexOption.IGNORE_CASE)
+    private val BLOCKED_WORDS = Regex("bank|upi|wallet|password|authenticator|vault|instapay|fawry|banquemisr|cib|nbe|qnb|binance|crypto|coinbase|paypal|payoneer|cash\\b|vcash|etisalatcash|orangecash", RegexOption.IGNORE_CASE)
 
     fun blocked(packageName: String): Boolean =
         packageName in BLOCKED_PACKAGES || BLOCKED_WORDS.containsMatchIn(packageName)
@@ -25,7 +27,7 @@ object ControlRules {
     enum class Risk { Safe, Outgoing, Destructive, Money }
 
     private val MONEY = Regex(
-        """\b(buy|purchase|pay|payment|checkout|place order|order now|transfer|donate|subscribe)\b|भुगतान|खरीद""",
+        """\b(buy|purchase|pay|payment|checkout|place order|order now|transfer|donate|subscribe)\b|भुगतान|खरीद|ادفع|دفع|شراء|اشتري|تحويل|حول|تبرع|اشتراك|اشترك""",
         RegexOption.IGNORE_CASE,
     )
     private val DESTRUCTIVE = Regex(

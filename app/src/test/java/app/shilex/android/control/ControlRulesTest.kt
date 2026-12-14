@@ -18,6 +18,19 @@ class ControlRulesTest {
     }
 
     @Test
+    fun egyptianMoneyAppsAndArabicPayButtonsAreBlocked() {
+        for (pkg in listOf("com.egyptianbanks.instapay", "com.fawry.retailer", "com.vodafone.cash", "com.cib.mobile",
+            "com.banquemisr.app", "com.binance.dev", "com.android.vending", "com.android.settings",
+            "com.google.android.permissioncontroller", "com.android.packageinstaller")) {
+            assertTrue(pkg, ControlRules.blocked(pkg))
+        }
+        assertFalse(ControlRules.blocked("com.whatsapp"))
+        assertFalse(ControlRules.blocked("com.google.android.youtube"))
+        assertEquals(Risk.Money, ControlRules.clickRisk("ادفع الآن", ""))
+        assertEquals(Risk.Money, ControlRules.clickRisk("تحويل", ""))
+    }
+
+    @Test
     fun riskyTapsAreRecognised() {
         assertEquals(Risk.Outgoing, ControlRules.clickRisk("Send", ""))
         assertEquals(Risk.Outgoing, ControlRules.clickRisk("", "com.whatsapp:id/send"))

@@ -101,7 +101,7 @@ fun LogoBadge(modifier: Modifier = Modifier) {
                 style = Stroke(3.dp.toPx(), cap = StrokeCap.Round),
             )
         }
-        Text("J", style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Accent))
+        Text("J", style = TextStyle(fontFamily = MaterialTheme.typography.titleLarge.fontFamily, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Accent))
     }
 }
 
@@ -112,11 +112,11 @@ fun Wordmark(name: String, tagline: String, modifier: Modifier = Modifier) {
         Text(
             name,
             style = TextStyle(
-                fontFamily = FontFamily.Monospace,
+                fontFamily = MaterialTheme.typography.titleLarge.fontFamily,
                 fontSize = 38.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 10.sp,
-                color = Color(0xFFE6FBFF),
+                color = Ice,
                 shadow = Shadow(Accent, Offset.Zero, 28f),
             ),
         )
@@ -155,7 +155,7 @@ fun ClockCard(modifier: Modifier = Modifier) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         now.format(DateTimeFormatter.ofPattern("hh:mm", Locale.ENGLISH)),
-                        style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 34.sp, fontWeight = FontWeight.Light, color = Color(0xFFE6FBFF), shadow = Shadow(Accent, Offset.Zero, 14f)),
+                        style = TextStyle(fontFamily = MaterialTheme.typography.titleLarge.fontFamily, fontSize = 34.sp, fontWeight = FontWeight.Light, color = Ice, shadow = Shadow(Accent, Offset.Zero, 14f)),
                     )
                     Text(
                         now.format(DateTimeFormatter.ofPattern("a", Locale.ENGLISH)),

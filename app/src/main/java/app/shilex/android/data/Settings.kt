@@ -96,6 +96,11 @@ class Settings(context: Context) {
         get() = prefs.getFloat("speaker_bias", 0f)
         set(value) = prefs.edit().putFloat("speaker_bias", value).apply()
 
+    /** The look of the app (ui/HudThemes.kt): jarvis, stark, matrix, nebula or sunset. */
+    var theme: String
+        get() = prefs.getString("theme", "jarvis") ?: "jarvis"
+        set(value) = prefs.edit().putString("theme", value).apply()
+
     /** What JARVIS calls the user in its greeting; empty = no name. */
     var userName: String
         get() = prefs.getString("user_name", "") ?: ""

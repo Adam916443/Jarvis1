@@ -203,18 +203,24 @@ fun HomeScreen(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ClockCard()
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { orbBox(260.dp) }
-                Wordmark(Branding.ASSISTANT_NAME.uppercase(), "Your AI Assistant")
-                Column { statusLine() }
                 val recentTask = task?.takeIf { live || System.currentTimeMillis() - it.at < TASK_SHOWN_MS }
-                recentTask?.let { TaskCard(it) }
-                GreetingCard(level)
-                Suggestion(onQuick)
-                VisionButton()
-                QuickActions(onQuick, favourites)
-                FeaturesCard(telegramOn, scheduled, wakeOn)
-                Recent(activity.take(2), onSeeActivity)
+                for (block in HudPalette.current.order) {
+                    when (block) {
+                        HomeBlock.Clock -> ClockCard()
+                        HomeBlock.Orb -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { orbBox(260.dp) }
+                        HomeBlock.Wordmark -> Wordmark(Branding.ASSISTANT_NAME.uppercase(), "Your AI Assistant")
+                        HomeBlock.Status -> {
+                            Column { statusLine() }
+                            recentTask?.let { TaskCard(it) }
+                        }
+                        HomeBlock.Greeting -> GreetingCard(level)
+                        HomeBlock.Suggestion -> Suggestion(onQuick)
+                        HomeBlock.Vision -> VisionButton()
+                        HomeBlock.Quick -> QuickActions(onQuick, favourites)
+                        HomeBlock.Features -> FeaturesCard(telegramOn, scheduled, wakeOn)
+                        HomeBlock.Recent -> Recent(activity.take(2), onSeeActivity)
+                    }
+                }
                 Spacer(Modifier.height(4.dp))
             }
         }

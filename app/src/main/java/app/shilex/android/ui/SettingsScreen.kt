@@ -66,6 +66,10 @@ fun SettingsScreen(assistant: AssistantViewModel) {
             )
         }
 
+        Section("Theme") {
+            ThemeSection()
+        }
+
         Section("Gemini") {
             GeminiKeysManager(assistant)
             InfoRow("Default assistant", "Long-press Home or swipe from a corner to talk.") {

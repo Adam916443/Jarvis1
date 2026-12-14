@@ -33,6 +33,15 @@ class TurnTrustTest {
     }
 
     @Test
+    fun plantedTextCannotScheduleOrDeleteAutomations() {
+        TurnTrust.SELF_WRITES.forEach { assertTrue("$it is not a registered tool", Capabilities.of(it) != null) }
+        val trust = TurnTrust().apply { after("ui_read") }
+        listOf("automation_add", "automation_delete", "play_game").forEach {
+            assertEquals(it, Verdict.AskUser, trust.verdict(cap(it)))
+        }
+    }
+
+    @Test
     fun everyScreenReturningToolTaints() {
         TurnTrust.READS_OUTSIDE_TEXT.forEach { tool ->
             assertTrue("$tool is not a registered tool", Capabilities.of(tool) != null)

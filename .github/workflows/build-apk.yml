@@ -4,6 +4,10 @@ on:
   push:
   workflow_dispatch:
 
+# The build only reads the repo; nothing here needs write access.
+permissions:
+  contents: read
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -18,6 +22,12 @@ jobs:
       - name: Unit tests (informational)
         continue-on-error: true
         run: chmod +x gradlew && ./gradlew --no-daemon testDebugUnitTest
+      - name: Android lint (informational; security and correctness findings go to the log)
+        continue-on-error: true
+        run: |
+          ./gradlew --no-daemon lintDebug || true
+          f=app/build/reports/lint-results-debug.txt
+          if [ -f "$f" ]; then head -c 20000 "$f"; fi
       - name: Build debug APK (carries the Hey Jarvis models)
         run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4

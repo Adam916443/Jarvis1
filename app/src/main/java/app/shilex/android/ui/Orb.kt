@@ -29,8 +29,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val Ice = Color(0xFFE6FBFF)
-
 /**
  * The assistant's presence, drawn like JARVIS's HUD: an arc-reactor core inside turning rings
  * and a ring of bars that dance with the voice [level] (0..1). Standby is one still frame (no
