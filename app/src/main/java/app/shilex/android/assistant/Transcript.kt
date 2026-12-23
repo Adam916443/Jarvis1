@@ -21,6 +21,14 @@ class Transcript(private val limit: Int = 60) {
         return lines.toList()
     }
 
+    /** Brings back lines from the last chat (they show above the new conversation). */
+    @Synchronized
+    fun restore(old: List<Pair<Boolean, String>>) {
+        if (lines.isNotEmpty()) return
+        old.takeLast(limit).forEach { (fromUser, text) -> lines += Line(nextId++, fromUser, text) }
+        open = false
+    }
+
     /** The next piece starts a new line, even from the same side. */
     @Synchronized
     fun endTurn() {

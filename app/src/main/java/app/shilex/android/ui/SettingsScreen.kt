@@ -273,8 +273,18 @@ fun SettingsScreen(assistant: AssistantViewModel) {
             InfoRow(
                 "What leaves the phone",
                 "The wake word and local commands stay on this phone. Gemini gets only requests the phone can't handle. " +
-                    "Nothing is recorded. The diagnostic log keeps timings and states, never your words.",
+                    "No audio is recorded. The diagnostic log keeps timings and states, never your words.",
             )
+            InfoRow(
+                "Conversation memory",
+                "The last part of your chat is kept encrypted on this phone so the next chat carries on from it. Gemini sees it as background when you talk.",
+            ) {
+                var cleared by remember { mutableStateOf(false) }
+                TextButton(onClick = {
+                    app.shilex.android.memory.ConversationStore.get(context).clear()
+                    cleared = true
+                }) { Text(if (cleared) "Cleared" else "Forget chat") }
+            }
             InfoRow("Standby", "Between requests only the wake word runs; Gemini is disconnected.")
             InfoRow(
                 "Problem report",

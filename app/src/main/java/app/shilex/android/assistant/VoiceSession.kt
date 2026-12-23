@@ -1,5 +1,6 @@
 package app.shilex.android.assistant
 
+import app.shilex.android.memory.ConversationStore
 import android.app.Application
 import android.content.Context
 import android.os.SystemClock
@@ -63,7 +64,7 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
     private val mic = MicRecorder(::onMicChunk)
     private val wave = WaveStop(app) { interrupt("a wave") }
     private val talkOver = TalkOver(speaker)
-    private val transcript = Transcript()
+    private val transcript = Transcript().also { it.restore(ConversationStore.get(app).load()) }
     private val tools = ToolRunner(
         app,
         http,
@@ -79,7 +80,7 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
     /** Set by MainActivity; apps can only be opened directly while JARVIS is on screen. */
     @Volatile var screenVisible = false
 
-    private val _state = MutableStateFlow(UiState(hasKey = vault.read(KeyVault.GEMINI_KEY) != null))
+    private val _state = MutableStateFlow(UiState(hasKey = vault.read(KeyVault.GEMINI_KEY) != null, lines = transcript.snapshot()))
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     private val _level = MutableStateFlow(0f)
@@ -288,6 +289,7 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
                 settings.replyLanguage,
                 java.time.ZonedDateTime.now(),
                 if (settings.learning) Habits.get(app).summary(java.time.LocalTime.now().hour) else "",
+                ConversationStore.get(app).recap(),
             ),
             voice = settings.voice,
             languages = settings.speechLanguages,
@@ -351,6 +353,8 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
                 transcript.endTurn()
             }
             LiveEvent.TurnComplete -> {
+                val snapshot = transcript.snapshot()
+                scope.launch(Dispatchers.IO) { ConversationStore.get(app).save(snapshot) }
                 speaker.endReply()
                 logTurnEnd()
                 droppingReply = false

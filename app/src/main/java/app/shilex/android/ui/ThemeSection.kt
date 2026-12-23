@@ -29,6 +29,14 @@ fun ThemeSection() {
     val context = LocalContext.current
     val selected = HudPalette.current
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        var chat by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(app.shilex.android.data.Settings(context).chatLayout) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Chat home", style = MaterialTheme.typography.titleMedium)
+                Text("Conversation always on screen. Off = the card dashboard.", style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+            androidx.compose.material3.Switch(chat, { chat = it; app.shilex.android.data.Settings(context).chatLayout = it })
+        }
         HudTheme.entries.forEach { theme ->
             val on = theme == selected
             val shape = theme.corners[1]

@@ -145,6 +145,10 @@ private fun Scheduled() {
         onPauseOrDispose { }
     }
     val refresh = { list = store.all() }
+    // Live status while a task runs ("Waiting for internet…", "Running…").
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) { kotlinx.coroutines.delay(2_000L); list = store.all() }
+    }
     Section(null) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Scheduled tasks", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
@@ -152,7 +156,7 @@ private fun Scheduled() {
         }
         Text(
             "JARVIS does these by itself with phone control: opens the app, reads the screen and tells you the result here and on Telegram. " +
-                "If the internet is off or the phone is locked it waits and goes on when they are back. It never sends, calls or pays alone.",
+                "If the internet is off it waits. If a task needs the screen and the phone is locked, you get a notification: unlock and it carries on. It never sends, calls or pays alone.",
             style = MaterialTheme.typography.bodySmall,
             color = Muted,
             modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
@@ -178,7 +182,12 @@ private fun Scheduled() {
                 }
                 if (a.lastResult.isNotEmpty()) Text("Last: ${a.lastResult}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp))
                 Row {
-                    TextButton(onClick = { app.shilex.android.automation.AutomationScheduler.runNow(context, a.id); refresh() }) { Text("Run now") }
+                    TextButton(onClick = {
+                        val msg = if (app.shilex.android.control.ControlService.instance == null) "Phone control is off, so screen tasks can't run. Turn it on first."
+                        else "Started. The result appears here and in a notification."
+                        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
+                        app.shilex.android.automation.AutomationScheduler.runNow(context, a.id); refresh()
+                    }) { Text("Run now") }
                     TextButton(onClick = { app.shilex.android.automation.AutomationScheduler.delete(context, a.id); refresh() }) { Text("Delete") }
                 }
             }

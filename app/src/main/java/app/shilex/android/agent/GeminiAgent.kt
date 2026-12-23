@@ -36,6 +36,8 @@ class GeminiAgent(
     private val system: () -> String,
     private val maxRounds: Int = 8,
     private val toolsTimeoutMs: Long = 40_000L,
+    /** Headless only: called before a tool that needs the screen; waits there until the phone is unlocked. */
+    private val beforeScreenTool: (suspend () -> Unit)? = null,
 ) {
     enum class Mode { Remote, Headless }
 
@@ -98,6 +100,7 @@ class GeminiAgent(
     }
 
     private suspend fun runTools(calls: List<FunctionCall>): List<FunctionResult> {
+        if (mode == Mode.Headless && calls.any { it.name in SCREEN_TOOLS }) beforeScreenTool?.invoke()
         val done = CompletableDeferred<List<FunctionResult>>()
         val runner = if (mode == Mode.Remote) {
             ToolRunner.remote(context, http, scope) { done.complete(it) }
@@ -164,5 +167,7 @@ class GeminiAgent(
         const val MODEL = "gemini-flash-latest"
         const val MAX_TURNS = 24
         const val IDLE_MS = 30 * 60_000L
+        /** Tools that need the screen on and unlocked. */
+        val SCREEN_TOOLS = setOf("open_app", "youtube_search", "open_web_search", "ui_read", "ui_scroll", "ui_key", "ui_click", "ui_type", "ui_tap_seen")
     }
 }

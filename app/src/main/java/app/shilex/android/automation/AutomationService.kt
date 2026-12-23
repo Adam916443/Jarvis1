@@ -45,6 +45,8 @@ class AutomationService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
     private var wake: PowerManager.WakeLock? = null
+    private var current = 0L
+    private var deadlineAt = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -101,15 +103,13 @@ class AutomationService : Service() {
         val label = a.title.ifBlank { a.task.take(30) }
         val deadline = a.duePending + WAIT_MAX_MS
         var result: String? = null
-        // Wait for the internet and for the phone to be unlocked.
+        current = a.id
+        deadlineAt = deadline
+        // Wait for the internet. The lock only matters when the task needs the screen (see awaitUnlock).
         while (result == null) {
             when {
-                System.currentTimeMillis() > deadline -> result = "Missed: the phone was offline or locked for too long."
+                System.currentTimeMillis() > deadline -> result = "Missed: the phone was offline for too long."
                 !online() -> status("Waiting for internet · $label")
-                locked() -> {
-                    status("Waiting for you to unlock the phone · $label")
-                    wakeScreen()
-                }
                 else -> break
             }
             if (result == null) delay(POLL_MS)
@@ -126,6 +126,7 @@ class AutomationService : Service() {
         store.update(a.id) {
             it.copy(duePending = 0L, lastRunAt = System.currentTimeMillis(), lastResult = result.take(400))
         }
+        current = 0L
         if (a.days.isEmpty()) store.update(a.id) { it.copy(enabled = false) }
         notifyResult(label, result)
         TelegramBot.notifyOwner(this, "⏰ $label\n$result")
@@ -133,13 +134,12 @@ class AutomationService : Service() {
     }
 
     private suspend fun attempt(a: Automation, http: OkHttpClient): String {
-        if (ControlService.instance == null) {
-            return "I couldn't do it: phone control is off. Turn it on in JARVIS settings, then use Run now."
-        }
-        screenOn()
         var last = "It didn't work."
         repeat(3) { tryNo ->
-            val agent = GeminiAgent(this, http, GeminiAgent.Mode.Headless, { system(a) }, maxRounds = 20, toolsTimeoutMs = 70_000L)
+            val agent = GeminiAgent(
+                this, http, GeminiAgent.Mode.Headless, { system(a) }, maxRounds = 20, toolsTimeoutMs = 70_000L,
+                beforeScreenTool = { awaitUnlock(a) },
+            )
             try {
                 return agent.reply(a.task)
             } catch (e: AgentException) {
@@ -158,6 +158,26 @@ class AutomationService : Service() {
             delay(RETRY_MS * (tryNo + 1))
         }
         return last
+    }
+
+    /** The task is about to use the screen: make sure phone control is on and the phone is unlocked, waiting if not. */
+    private suspend fun awaitUnlock(a: Automation) {
+        val label = a.title.ifBlank { a.task.take(30) }
+        if (ControlService.instance == null) throw AgentException("Phone control is off, so I couldn't use the screen. Turn it on in JARVIS settings, then use Run now.", retryable = false)
+        var asked = false
+        while (locked()) {
+            if (System.currentTimeMillis() > deadlineAt) throw AgentException("Missed: the phone stayed locked, so I couldn't open apps.", retryable = false)
+            status("Unlock your phone to continue · $label")
+            if (!asked) {
+                asked = true
+                AutomationScheduler.askToUnlock(this, label)
+                TelegramBot.notifyOwner(this, "🔒 $label is waiting: unlock your phone and I'll carry on.")
+            }
+            wakeScreen()
+            delay(3_000L)
+        }
+        if (asked) AutomationScheduler.clearTap(this)
+        screenOn()
     }
 
     private fun system(a: Automation) = "You are ${Branding.ASSISTANT_NAME}, doing a scheduled task on the user's Android phone while they are away. " +
@@ -200,6 +220,8 @@ class AutomationService : Service() {
     }
 
     private fun status(text: String) {
+        // The Scheduled tasks screen shows this line under the task while it runs.
+        if (current != 0L) runCatching { AutomationStore(this).update(current) { it.copy(lastResult = text) } }
         runCatching { getSystemService(NotificationManager::class.java).notify(ID, notification(text)) }
     }
 

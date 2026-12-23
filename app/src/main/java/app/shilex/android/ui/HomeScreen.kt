@@ -191,7 +191,10 @@ fun HomeScreen(
             )
         }
 
-        if (state.phase != Phase.Off && state.lines.isNotEmpty()) {
+        if (settings.chatLayout) {
+            val recentTask = task?.takeIf { live || System.currentTimeMillis() - it.at < TASK_SHOWN_MS }
+            ChatBody(orbBox, now.title, now.hint, problem, state.lines, recentTask, onQuick, Modifier.weight(1f))
+        } else if (state.phase != Phase.Off && state.lines.isNotEmpty()) {
             // In a conversation: a smaller orb and the chat.
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { orbBox(150.dp) }
             statusLine()

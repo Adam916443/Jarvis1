@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.shilex.android.Branding
@@ -93,9 +92,10 @@ object AutomationScheduler {
         val at = AutomationRules.next(a, ZonedDateTime.now(ZoneId.systemDefault())) ?: return
         val alarms = context.getSystemService(AlarmManager::class.java)
         val millis = at.toInstant().toEpochMilli()
-        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
-        if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pending(context, a.id))
-        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pending(context, a.id))
+        // setAlarmClock needs no special permission, fires on the minute even in Doze, and lets the
+        // app start its service from the background (plain inexact alarms don't).
+        val show = PendingIntent.getActivity(context, 6, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        alarms.setAlarmClock(AlarmManager.AlarmClockInfo(millis, show), pending(context, a.id))
     }
 
     private fun pending(context: Context, id: Long): PendingIntent = PendingIntent.getBroadcast(
@@ -109,6 +109,27 @@ object AutomationScheduler {
     fun askForTap(context: Context) {
         val waiting = AutomationStore(context).all().firstOrNull { it.duePending != 0L } ?: return
         tapNotification(context, waiting.title)
+    }
+
+    /** A task is mid-run and needs the phone unlocked. */
+    fun askToUnlock(context: Context, title: String) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Scheduled tasks", NotificationManager.IMPORTANCE_HIGH))
+        val open = PendingIntent.getActivity(context, 7, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("${Branding.ASSISTANT_NAME}: unlock your phone")
+            .setContentText("\"$title\" is waiting for the screen. Unlock and it carries on by itself.")
+            .setContentIntent(open)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setFullScreenIntent(open, true)
+            .setAutoCancel(true)
+            .build()
+        runCatching { manager.notify(7001, n) }
+    }
+
+    fun clearTap(context: Context) {
+        runCatching { context.getSystemService(NotificationManager::class.java).cancel(7001) }
     }
 
     private fun tapNotification(context: Context, title: String) {

@@ -96,6 +96,11 @@ class Settings(context: Context) {
         get() = prefs.getFloat("speaker_bias", 0f)
         set(value) = prefs.edit().putFloat("speaker_bias", value).apply()
 
+    /** Home as a chat (true, the default) or as the card dashboard (false). */
+    var chatLayout: Boolean
+        get() = prefs.getBoolean("chat_layout", true)
+        set(value) = prefs.edit().putBoolean("chat_layout", value).apply()
+
     /** The look of the app (ui/HudThemes.kt): jarvis, stark, matrix, nebula or sunset. */
     var theme: String
         get() = prefs.getString("theme", "jarvis") ?: "jarvis"
