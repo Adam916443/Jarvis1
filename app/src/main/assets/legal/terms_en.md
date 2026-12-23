@@ -7,9 +7,11 @@ These Terms are between you ("you", "the User") and {SELLER} ("the Seller", "we"
 ## 2. Accepting the Terms
 By tapping "I agree" or by using the App you accept these Terms. If you do not agree, do not use the App; you may ask for a refund under section 12. You must be at least 18 years old (or the age of majority where you live). A younger person may use the App only with a parent or guardian who accepts these Terms and supervises the use.
 
-## 3. Open-source licence and your rights
+## 3. Open-source licence, authorship and brand
 The App is free software, licensed under the GNU General Public License version 3 or later (GPL). You may use, study, change and share it under that licence. Nothing in these Terms removes or limits the rights the GPL gives you; for the software itself, the GPL wins if anything here conflicts with it. What you pay the Seller for is this copy, its setup, support and any updates the Seller provides, not an exclusive right to the software.
 The complete source code is available at {SOURCE_URL}, or on request from the Seller. The copyright notices of the original authors are kept in the App's NOTICE file, and third-party components keep their own licences (see THIRD_PARTY_NOTICES). Some optional files, such as wake-word or voice models, have separate licences, and some of those do not allow commercial use; this copy includes only what the Seller is allowed to supply.
+This version of the App was developed and adapted by Adam Youssry, building on free software by earlier authors, whose copyright notices stay in the App's NOTICE file. Their credit is not removed.
+The Seller's own brand (its name, logo and support service) is not licensed under the GPL. You may not use it to present your own copies or services as coming from, or endorsed by, the Seller, and you may not misrepresent who made the App or who supports it. Selling copies or support as if they were the Seller's, or removing the credits, may be pursued under the law that applies, including trademark and unfair-competition law. None of this stops you from using, copying or sharing the software itself as the GPL allows.
 "{APP}" is the name of this product. Names and logos of other companies belong to their owners. The App is not made, sponsored or endorsed by Google, Telegram, WhatsApp, YouTube, Marvel, Disney or any other third party.
 
 ## 4. What the App does
