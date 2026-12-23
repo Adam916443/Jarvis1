@@ -96,6 +96,16 @@ class Settings(context: Context) {
         get() = prefs.getFloat("speaker_bias", 0f)
         set(value) = prefs.edit().putFloat("speaker_bias", value).apply()
 
+    /** The Terms version the user accepted (0 = none yet), and when. */
+    var termsVersion: Int
+        get() = prefs.getInt("terms_version", 0)
+        set(value) = prefs.edit().putInt("terms_version", value).putLong("terms_at", System.currentTimeMillis()).apply()
+
+    /** Screen mode: the landscape layout for a TV or monitor (ui/ScreenHome.kt). */
+    var screenMode: Boolean
+        get() = prefs.getBoolean("screen_mode", false)
+        set(value) = prefs.edit().putBoolean("screen_mode", value).apply()
+
     /** Home as a chat (true, the default) or as the card dashboard (false). */
     var chatLayout: Boolean
         get() = prefs.getBoolean("chat_layout", true)

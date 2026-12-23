@@ -34,6 +34,13 @@ fun ThemeSection() {
         var chat by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(app.shilex.android.data.Settings(context).chatLayout) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
+                Text("Screen mode · وضع الشاشة", style = MaterialTheme.typography.titleMedium)
+                Text("Landscape layout for a TV or monitor. Off = normal phone layout.", style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+            androidx.compose.material3.Switch(ScreenMode.on, { ScreenMode.set(context, it) })
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
                 Text("Chat home", style = MaterialTheme.typography.titleMedium)
                 Text("Conversation always on screen. Off = the card dashboard.", style = MaterialTheme.typography.bodySmall, color = Muted)
             }

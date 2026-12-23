@@ -74,9 +74,9 @@ import app.shilex.android.task.Task
 import app.shilex.android.wake.WakeWordModel
 
 /** What the assistant is doing, in words and a colour, from the session and the local turn. */
-private data class Status(val title: String, val hint: String, val badge: String, val orb: Phase, val live: Boolean)
+internal data class Status(val title: String, val hint: String, val badge: String, val orb: Phase, val live: Boolean)
 
-private fun status(state: UiState, local: LocalPhase, wakeOn: Boolean): Status = when {
+internal fun status(state: UiState, local: LocalPhase, wakeOn: Boolean): Status = when {
     local == LocalPhase.Listening -> Status("Listening", "Say a command. Simple ones run on this phone.", "On phone", Phase.Listening, true)
     local == LocalPhase.Doing -> Status("Working", "Doing it on this phone.", "On phone", Phase.Connecting, true)
     local == LocalPhase.Speaking -> Status("Speaking", "Answered on this phone.", "On phone", Phase.Speaking, true)
@@ -152,6 +152,14 @@ fun HomeScreen(
                 Spacer(Modifier.width(8.dp))
             }
             Pill(now.badge, if (live) Accent else Muted)
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier
+                    .background(Accent.copy(alpha = 0.12f), MaterialTheme.shapes.small)
+                    .border(1.dp, Accent.copy(alpha = 0.6f), MaterialTheme.shapes.small)
+                    .clickable { ScreenMode.set(context, true) }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            ) { Text("▭ Screen mode · وضع الشاشة", style = MaterialTheme.typography.labelMedium, color = Accent, maxLines = 1) }
         }
 
         val orbBox: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { size ->

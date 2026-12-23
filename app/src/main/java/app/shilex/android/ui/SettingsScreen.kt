@@ -312,6 +312,18 @@ fun SettingsScreen(assistant: AssistantViewModel) {
             }
         }
 
+        Section("Terms and Conditions · الشروط والأحكام") {
+            var open by remember { mutableStateOf(false) }
+            InfoRow("Read the full Terms", "Licence (GPL), data and privacy, your responsibilities, refunds, governing law.") {
+                TextButton(onClick = { open = true }) { Text("Open") }
+            }
+            if (open) androidx.compose.material3.AlertDialog(
+                onDismissRequest = { open = false },
+                confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } },
+                text = { TermsText(Modifier.height(480.dp)) },
+            )
+        }
+
         Section("About") {
             InfoRow(Branding.ASSISTANT_NAME, "Version ${versionName(context)}")
         }

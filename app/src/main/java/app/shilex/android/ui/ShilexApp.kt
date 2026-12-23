@@ -55,6 +55,13 @@ fun ShilexApp(assistant: AssistantViewModel) {
     var onboarded by rememberSaveable { mutableStateOf(assistant.onboarded) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    ScreenMode.load(appContext)
+    // Screen mode is landscape; phone mode follows the sensor as before.
+    androidx.compose.runtime.LaunchedEffect(ScreenMode.on) {
+        (appContext as? android.app.Activity)?.requestedOrientation =
+            if (ScreenMode.on) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
     ShilexTheme {
         Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
             Content(assistant, state, localPhase, level, task, activity, wakeWord, onboarded, { onboarded = true }, tab) { tab = it }
@@ -76,12 +83,29 @@ private fun Content(
     tab: Int,
     setTab: (Int) -> Unit,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var termsOk by remember { mutableStateOf(app.shilex.android.data.Settings(context).termsVersion >= app.shilex.android.legal.Legal.VERSION) }
+    if (!termsOk) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+            TermsGate(
+                onAccept = { app.shilex.android.data.Settings(context).termsVersion = app.shilex.android.legal.Legal.VERSION; termsOk = true },
+                onDecline = { (context as? android.app.Activity)?.finishAffinity() },
+            )
+        }
+        return
+    }
     if (!onboarded || !state.hasKey) {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             Onboarding(assistant, state.hasKey) {
                 assistant.onboarded = true
                 onOnboarded()
             }
+        }
+        return
+    }
+    if (ScreenMode.on) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+            ScreenShell(assistant, state, localPhase, level, activity, assistant.wakeWordAvailable && wakeWord)
         }
         return
     }
