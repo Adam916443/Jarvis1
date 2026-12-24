@@ -44,7 +44,22 @@ android {
         }
     }
 
+    // Stable debug signing, so each new build installs as an UPDATE (data and keys kept) instead of
+    // needing an uninstall. Only when CI provides the key; otherwise Android's random debug key.
+    val debugKeystore = System.getenv("SHILEX_DEBUG_KEYSTORE")?.takeIf { it.isNotBlank() }
+    if (debugKeystore != null) {
+        signingConfigs.create("stableDebug") {
+            storeFile = file(debugKeystore)
+            storePassword = System.getenv("SHILEX_DEBUG_KEYSTORE_PASSWORD")
+            keyAlias = "jarvis"
+            keyPassword = System.getenv("SHILEX_DEBUG_KEYSTORE_PASSWORD")
+        }
+    }
+
     buildTypes {
+        debug {
+            if (debugKeystore != null) signingConfig = signingConfigs.getByName("stableDebug")
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

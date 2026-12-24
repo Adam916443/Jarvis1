@@ -285,6 +285,25 @@ fun SettingsScreen(assistant: AssistantViewModel) {
                     cleared = true
                 }) { Text(if (cleared) "Cleared" else "Forget chat") }
             }
+            InfoRow(
+                "Erase all my data",
+                "Deletes everything this app keeps on the phone: Gemini keys, Telegram link, notes, habits, scheduled tasks, voice profile and chat memory. The app then restarts empty.",
+            ) {
+                var confirm by remember { mutableStateOf(false) }
+                TextButton(onClick = { confirm = true }) { Text("Erase") }
+                if (confirm) androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirm = false },
+                    title = { Text("Erase everything?") },
+                    text = { Text("This cannot be undone. You will have to add your Gemini key again.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            confirm = false
+                            context.getSystemService(android.app.ActivityManager::class.java).clearApplicationUserData()
+                        }) { Text("Erase all") }
+                    },
+                    dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
+                )
+            }
             InfoRow("Standby", "Between requests only the wake word runs; Gemini is disconnected.")
             InfoRow(
                 "Problem report",
