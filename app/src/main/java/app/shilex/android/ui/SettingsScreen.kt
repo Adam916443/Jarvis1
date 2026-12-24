@@ -144,8 +144,8 @@ fun SettingsScreen(assistant: AssistantViewModel) {
             }
             SwitchRow(
                 "Student lock",
-                "Say \"Hey Jarvis, student lock\" (or switch it on here). ${Branding.ASSISTANT_NAME} then stays completely silent, even if you ask it " +
-                    "something, until you say \"Hey Jarvis\" and then \"talk\", or tap the mic.",
+                "Say \"${Branding.WAKE_PHRASE}, student lock\" (or switch it on here). ${Branding.ASSISTANT_NAME} then stays completely silent, even if you ask it " +
+                    "something, until you say \"${Branding.WAKE_PHRASE}\" and then \"talk\", or tap the mic.",
                 studyOn,
             ) { on -> if (on) StudyLock.start(context) else StudyLock.stop(context) }
             InfoRow(

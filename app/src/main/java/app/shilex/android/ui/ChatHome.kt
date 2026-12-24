@@ -1,5 +1,7 @@
 package app.shilex.android.ui
 
+import app.shilex.android.Branding
+
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -105,7 +107,7 @@ private fun Feed(lines: List<Line>, modifier: Modifier) {
     if (lines.isEmpty()) {
         Box(modifier, contentAlignment = Alignment.Center) {
             Text(
-                "Say \"Hey Jarvis\" or type below.\nYour conversation stays here, and JARVIS remembers it next time.",
+                "Say \"${Branding.WAKE_PHRASE}\" or type below.\nYour conversation stays here, and ${Branding.ASSISTANT_NAME} remembers it next time.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Muted,
                 textAlign = TextAlign.Center,

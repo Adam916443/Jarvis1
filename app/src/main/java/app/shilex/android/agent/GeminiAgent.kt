@@ -1,5 +1,7 @@
 package app.shilex.android.agent
 
+import app.shilex.android.Branding
+
 import android.content.Context
 import app.shilex.android.Diag
 import app.shilex.android.assistant.ToolRunner
@@ -54,7 +56,7 @@ class GeminiAgent(
      * afterwards in place of any bulky data (a voice message is not stored).
      */
     suspend fun reply(parts: List<JSONObject>, kept: String): String {
-        val key = app.shilex.android.data.GeminiKeys.pick(context) ?: throw AgentException("Add your Gemini key in the JARVIS app first.")
+        val key = app.shilex.android.data.GeminiKeys.pick(context) ?: throw AgentException("Add your Gemini key in the ${Branding.ASSISTANT_NAME} app first.")
         val now = System.currentTimeMillis()
         if (now - lastAt > IDLE_MS) history.clear()
         lastAt = now

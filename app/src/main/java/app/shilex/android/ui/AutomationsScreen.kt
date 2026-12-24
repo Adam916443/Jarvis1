@@ -1,5 +1,7 @@
 package app.shilex.android.ui
 
+import app.shilex.android.Branding
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -155,7 +157,7 @@ private fun Scheduled() {
             TextButton(onClick = { adding = true }) { Text("+ Add") }
         }
         Text(
-            "JARVIS does these by itself with phone control: opens the app, reads the screen and tells you the result here and on Telegram. " +
+            "${Branding.ASSISTANT_NAME} does these by itself with phone control: opens the app, reads the screen and tells you the result here and on Telegram. " +
                 "If the internet is off it waits. If a task needs the screen and the phone is locked, you get a notification: unlock and it carries on. It never sends, calls or pays alone.",
             style = MaterialTheme.typography.bodySmall,
             color = Muted,
@@ -213,7 +215,7 @@ private fun AddScheduled(onDismiss: () -> Unit, onAdd: (app.shilex.android.autom
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 androidx.compose.material3.OutlinedTextField(
-                    task, { task = it }, label = { Text("What should JARVIS do?") },
+                    task, { task = it }, label = { Text("What should ${Branding.ASSISTANT_NAME} do?") },
                     placeholder = { Text("Open YouTube and tell me how many subscribers I have") },
                     minLines = 2, modifier = Modifier.fillMaxWidth(),
                 )

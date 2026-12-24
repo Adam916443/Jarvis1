@@ -95,7 +95,7 @@ fun ColumnScope.TelegramSettings() {
     var results by remember { mutableStateOf(settings.taskResultsToTelegram) }
     SwitchRow(
         "Send task results here",
-        "Results of scheduled tasks (what JARVIS read on your screen) go to your chat. Off by default: Telegram's servers can read normal bot messages.",
+        "Results of scheduled tasks (what ${Branding.ASSISTANT_NAME} read on your screen) go to your chat. Off by default: Telegram's servers can read normal bot messages.",
         results,
     ) { value ->
         results = value

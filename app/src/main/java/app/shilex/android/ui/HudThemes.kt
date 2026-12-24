@@ -39,7 +39,7 @@ enum class HudTheme(
     val order: List<HomeBlock>,
 ) {
     Jarvis(
-        "jarvis", "Jarvis Cyan", "Cold cyan HUD, cut corners, clock first",
+        "jarvis", "Cyan HUD", "Cold cyan HUD, cut corners, clock first",
         Color(0xFF00E5FF), Color(0xFF2F8CFF), Color(0xFFE6FBFF), Color(0xFF020812), Color(0xFF071A2E),
         Color(0xFFD6F7FF), Color(0xFF6FA0AF), Color(0xFFFFB454), FontFamily.Monospace,
         listOf(CutCornerShape(6.dp), CutCornerShape(12.dp), CutCornerShape(18.dp)),

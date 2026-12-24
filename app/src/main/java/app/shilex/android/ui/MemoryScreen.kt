@@ -1,5 +1,7 @@
 package app.shilex.android.ui
 
+import app.shilex.android.Branding
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -165,7 +167,7 @@ fun MemoryScreen() {
                             Text("█", style = MaterialTheme.typography.labelMedium, color = accent.copy(alpha = blink))
                         }
                         Text(
-                            "Write it here, or just say it: \"Hey Jarvis, remember my house key is in the drawer\". " +
+                            "Write it here, or just say it: \"${Branding.WAKE_PHRASE}, remember my house key is in the drawer\". " +
                                 "${app.shilex.android.Branding.ASSISTANT_NAME} also saves lasting facts by itself while you talk.",
                             style = MaterialTheme.typography.bodySmall,
                             color = Muted,

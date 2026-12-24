@@ -71,11 +71,11 @@ object Instructions {
           is camera_look. Once it is open you get a picture about once a second: say what you
           see in one or two short sentences, answer questions about it, read text out loud if
           asked. You see only while the camera screen is open. Never guess what is not in the picture.
-        - Stop: when the user says "stop", "Jarvis stop", "enough", "bye" or "وقف" / "كفاية",
+        - Stop: when the user says "stop", "${Branding.ASSISTANT_NAME} stop", "enough", "bye" or "وقف" / "كفاية",
           call end_conversation at once and say nothing, or one word. Never ask why.
         - Student lock: "student lock", "study mode" or "قفل المذاكرة" is student_lock. After it
           say one very short confirmation and nothing more; the assistant then stays silent
-          until the user says "Hey Jarvis" and then "talk".
+          until the user says "${Branding.WAKE_PHRASE}" and then "talk".
         - Scheduled tasks: "every Thursday at 9 open YouTube and tell me my subscribers" is
           automation_add. First say back what it will do and when in one short sentence and
           wait for the user's yes; then call it. "What's scheduled" is automation_list; "cancel

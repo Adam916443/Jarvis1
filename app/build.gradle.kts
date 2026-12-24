@@ -6,12 +6,20 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Customer edition: ./gradlew assembleDebug -Pclient=iry  (name, own application id, and NO
+// non-commercial models: the "Hey Jarvis" word model and the VoxCeleb-trained voice model are
+// left out, so the wake word and the voice lock are hidden in that build).
+val clientName: String? = (project.findProperty("client") as String?)?.takeIf { it.isNotBlank() && it != "false" }
+
 android {
     namespace = "app.shilex.android"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "app.shilex.android"
+        applicationId = if (clientName != null) "app.shilex.android.${clientName.lowercase().filter { it.isLetterOrDigit() }}" else "app.shilex.android"
+        buildConfigField("String", "ASSISTANT_NAME", "\"${clientName ?: "JARVIS"}\"")
+        buildConfigField("boolean", "CLIENT_EDITION", (clientName != null).toString())
+        manifestPlaceholders["appLabel"] = clientName ?: "JARVIS"
         minSdk = 29
         targetSdk = 35
         versionCode = 1
@@ -52,6 +60,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     // SpeexDSP's echo canceller (BSD), built from src/main/cpp.
     ndkVersion = "27.0.12077973"
@@ -146,5 +155,10 @@ val fetchSpeakerModel by tasks.registering {
     }
 }
 
-android.sourceSets["debug"].assets.srcDir(speakerAssets)
-tasks.named("preBuild") { dependsOn(fetchSpeakerModel) }
+if (clientName == null) {
+    android.sourceSets["debug"].assets.srcDir(speakerAssets)
+    tasks.named("preBuild") { dependsOn(fetchSpeakerModel) }
+} else {
+    // Customer edition: nothing from src/debug/assets (wake word models) and no speaker model.
+    android.sourceSets["debug"].assets.setSrcDirs(emptyList<File>())
+}

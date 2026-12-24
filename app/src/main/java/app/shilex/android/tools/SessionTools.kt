@@ -1,5 +1,7 @@
 package app.shilex.android.tools
 
+import app.shilex.android.Branding
+
 import org.json.JSONObject
 
 /** Lets the model end the conversation itself when the user says stop, enough or bye (in any language). */
@@ -11,7 +13,7 @@ object SessionTools {
 
         override fun declaration() = Schema.function(
             name,
-            "Ends the conversation. Call it as soon as the user says stop, Jarvis stop, enough, that's all, bye, or tells you to be quiet " +
+            "Ends the conversation. Call it as soon as the user says stop, ${Branding.ASSISTANT_NAME} stop, enough, that's all, bye, or tells you to be quiet " +
                 "(also in Arabic: وقف، كفاية، خلاص). Say nothing, or at most one word like Okay.",
         )
 

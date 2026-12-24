@@ -50,7 +50,7 @@ object GamePlayer {
     fun start(context: Context, http: OkHttpClient, goal: String, minutes: Int): String? {
         val app = context.applicationContext
         if (active) return "Already playing. Say stop first."
-        val control = ControlService.instance ?: return "Phone control is off. Turn it on in JARVIS settings."
+        val control = ControlService.instance ?: return "Phone control is off. Turn it on in ${Branding.ASSISTANT_NAME} settings."
         val pkg = control.foregroundPackage()
         if (pkg.isEmpty() || pkg == app.packageName) return "Open the game first, then ask me to play it."
         if (ControlRules.blocked(pkg)) return "I won't use that app: it handles money or passwords."
@@ -146,7 +146,7 @@ object GamePlayer {
     /** Taps on money, permissions or JARVIS's own overlay are skipped; the model is told why. */
     private fun refuse(app: Context, control: ControlService, x: Float, y: Float): String? {
         val node = control.nodeAt(x, y) ?: return null
-        if (node.packageName?.toString() == app.packageName) return "that is the JARVIS strip"
+        if (node.packageName?.toString() == app.packageName) return "that is the ${Branding.ASSISTANT_NAME} strip"
         val label = control.labelOf(node)
         if (label.isNotEmpty() && ControlRules.clickRisk(label, node.viewIdResourceName.orEmpty()) != ControlRules.Risk.Safe) return "\"${label.take(30)}\" looks like buying or sending"
         return null

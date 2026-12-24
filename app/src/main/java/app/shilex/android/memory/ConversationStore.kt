@@ -1,5 +1,7 @@
 package app.shilex.android.memory
 
+import app.shilex.android.Branding
+
 import android.content.Context
 import app.shilex.android.assistant.Line
 import app.shilex.android.data.KeyVault
@@ -36,7 +38,7 @@ class ConversationStore(
     }
 
     /** Background text for the assistant: the recent lines, newest last, within a size budget. */
-    fun recap(name: String = "JARVIS"): String {
+    fun recap(name: String = Branding.ASSISTANT_NAME): String {
         val out = ArrayDeque<String>()
         var size = 0
         for ((fromUser, text) in load().asReversed()) {

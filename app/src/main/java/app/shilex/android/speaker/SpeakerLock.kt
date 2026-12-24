@@ -1,5 +1,7 @@
 package app.shilex.android.speaker
 
+import app.shilex.android.Branding
+
 import android.content.Context
 import app.shilex.android.Diag
 import app.shilex.android.data.KeyVault
@@ -56,7 +58,7 @@ object SpeakerLock {
     fun startEnroll() {
         synchronized(samples) { samples.clear() }
         _enrolled.value = 0
-        _hint.value = "Say \"Hey Jarvis\" in your normal voice."
+        _hint.value = "Say \"${Branding.WAKE_PHRASE}\" in your normal voice."
         _enrolling.value = true
     }
 
@@ -84,7 +86,7 @@ object SpeakerLock {
         val print = runCatching { embed(context, speech(recent)) }
             .onFailure { Diag.w("speaker: model failed (${it.javaClass.simpleName})") }.getOrNull()
         if (print == null) {
-            if (enrolling) _hint.value = "Too quiet or too short. Say \"Hey Jarvis\" a little louder."
+            if (enrolling) _hint.value = "Too quiet or too short. Say \"${Branding.WAKE_PHRASE}\" a little louder."
             // Can't tell who it is: don't lock the owner out.
             return if (enrolling) Verdict.Captured(samples.size) else Verdict.Allow
         }

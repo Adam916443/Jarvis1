@@ -1,5 +1,7 @@
 package app.shilex.android.telegram
 
+import app.shilex.android.Branding
+
 import android.content.Context
 import app.shilex.android.Diag
 import app.shilex.android.agent.AgentException
@@ -36,7 +38,7 @@ class TelegramAgent(context: Context, http: OkHttpClient) {
         "⚠️ That didn't work (${e.javaClass.simpleName}). Try again in a moment."
     }
 
-    private fun system() = "You are JARVIS, the user's phone assistant, answering in a Telegram chat. Reply in the user's language, in one to three short " +
+    private fun system() = "You are ${Branding.ASSISTANT_NAME}, the user's phone assistant, answering in a Telegram chat. Reply in the user's language, in one to three short " +
         "plain sentences, no markdown. Use the tools to act on the phone. You cannot open apps, call or send messages from here: say they must do that on the " +
         "phone. Never invent results; if a tool fails, say so. Now: " + ZonedDateTime.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy, HH:mm z")) + "."
 }

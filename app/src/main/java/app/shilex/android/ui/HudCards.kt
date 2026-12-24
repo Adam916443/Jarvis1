@@ -1,5 +1,7 @@
 package app.shilex.android.ui
 
+import app.shilex.android.Branding
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -101,7 +103,7 @@ fun LogoBadge(modifier: Modifier = Modifier) {
                 style = Stroke(3.dp.toPx(), cap = StrokeCap.Round),
             )
         }
-        Text("J", style = TextStyle(fontFamily = MaterialTheme.typography.titleLarge.fontFamily, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Accent))
+        Text(Branding.ASSISTANT_NAME.take(1).uppercase(), style = TextStyle(fontFamily = MaterialTheme.typography.titleLarge.fontFamily, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Accent))
     }
 }
 
@@ -227,7 +229,7 @@ fun GreetingCard(level: Float, modifier: Modifier = Modifier) {
             if (name.isBlank()) "$hello!" else "$hello, $name!",
             style = MaterialTheme.typography.headlineSmall.copy(letterSpacing = 0.5.sp), color = Accent,
         )
-        Text("I'm Jarvis. How can I help you today?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 2.dp))
+        Text("I'm ${Branding.ASSISTANT_NAME}. How can I help you today?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 2.dp))
         Spacer(Modifier.height(10.dp))
         WaveBars(level)
     }
@@ -239,7 +241,7 @@ fun FeaturesCard(telegramOn: Boolean, scheduled: Int, wakeOn: Boolean, modifier:
     val items = listOf(
         "Ask anything" to true,
         "Phone control" to (ControlService.instance != null),
-        "Wake word \"Hey Jarvis\"" to wakeOn,
+        "Wake word \"${Branding.WAKE_PHRASE}\"" to wakeOn,
         "Telegram control" to telegramOn,
         "Scheduled tasks" to (scheduled > 0),
         "Camera vision" to true,

@@ -163,7 +163,7 @@ class AutomationService : Service() {
     /** The task is about to use the screen: make sure phone control is on and the phone is unlocked, waiting if not. */
     private suspend fun awaitUnlock(a: Automation) {
         val label = a.title.ifBlank { a.task.take(30) }
-        if (ControlService.instance == null) throw AgentException("Phone control is off, so I couldn't use the screen. Turn it on in JARVIS settings, then use Run now.", retryable = false)
+        if (ControlService.instance == null) throw AgentException("Phone control is off, so I couldn't use the screen. Turn it on in ${Branding.ASSISTANT_NAME} settings, then use Run now.", retryable = false)
         var asked = false
         while (locked()) {
             if (System.currentTimeMillis() > deadlineAt) throw AgentException("Missed: the phone stayed locked, so I couldn't open apps.", retryable = false)

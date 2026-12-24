@@ -1,5 +1,7 @@
 package app.shilex.android.tools
 
+import app.shilex.android.Branding
+
 import app.shilex.android.study.StudyLock
 import org.json.JSONObject
 
@@ -13,7 +15,7 @@ object StudyTools {
         override fun declaration() = Schema.function(
             name,
             "Turns on student lock (study mode, focus mode, 'قفل المذاكرة'): the assistant then stays completely silent until the user says " +
-                "Hey Jarvis and then talk. Use when the user asks for student lock, study mode or to stay quiet while they study.",
+                "${Branding.WAKE_PHRASE} and then talk. Use when the user asks for student lock, study mode or to stay quiet while they study.",
         )
 
         override suspend fun run(args: JSONObject, host: ToolHost): JSONObject {

@@ -1,5 +1,7 @@
 package app.shilex.android.telegram
 
+import app.shilex.android.Branding
+
 import android.content.Context
 import app.shilex.android.Diag
 import app.shilex.android.data.KeyVault
@@ -140,7 +142,7 @@ object TelegramBot {
                 settings.telegramChat = chat
                 pairingCode = null
                 Diag.i("telegram: paired")
-                send(http, token, chat, "Paired. I'm JARVIS on your phone: write or send a voice message, e.g. the time, weather, an alarm, a reminder, remember something. /help for more.")
+                send(http, token, chat, "Paired. I'm ${Branding.ASSISTANT_NAME} on your phone: write or send a voice message, e.g. the time, weather, an alarm, a reminder, remember something. /help for more.")
             }
             return // strangers get no reply at all
         }

@@ -1,5 +1,7 @@
 package app.shilex.android.study
 
+import app.shilex.android.Branding
+
 import android.app.KeyguardManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
@@ -69,7 +71,7 @@ object StudyLock {
         watch()
         Diag.i("study: lock on (guarding ${guarded ?: "nothing"}, usage access=$allowed)")
         return if (allowed) {
-            "Student lock on. I'll stay quiet. Say Hey Jarvis, then talk, when you need me."
+            "Student lock on. I'll stay quiet. Say ${Branding.WAKE_PHRASE}, then talk, when you need me."
         } else {
             "Student lock on. I'll stay quiet. To keep you in your app, allow usage access in my settings."
         }
