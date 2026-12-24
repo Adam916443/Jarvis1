@@ -15,7 +15,7 @@ object Legal {
 
     /** Who sells this copy. Fill both in for the copy you sell; empty gives neutral wording. */
     const val SELLER_NAME = "Adam Youssry"
-    const val CONTACT = ""
+    const val CONTACT = "yousryadam17@gmail.com"
 
     const val SOURCE_URL = "https://github.com/Adam916443/Jarvis1"
     const val REFUND_DAYS = 14

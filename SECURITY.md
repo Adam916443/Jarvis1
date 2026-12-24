@@ -1,7 +1,7 @@
 # Security
 
 Found a way to make JARVIS act without the user's OK, read something it shouldn't, or leak
-data? Please report it privately to **contact@h4harshill.com** (not a public issue), with the
+data? Please report it privately to **yousryadam17@gmail.com** (not a public issue), with the
 steps to reproduce and the app version. You'll get an answer as soon as possible.
 
 Things that are in scope include: getting around the Allow card, the "Your turn" handover,
