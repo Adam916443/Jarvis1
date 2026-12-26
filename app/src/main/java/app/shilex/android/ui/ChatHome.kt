@@ -103,7 +103,7 @@ private fun Chip(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Feed(lines: List<Line>, modifier: Modifier) {
+internal fun Feed(lines: List<Line>, modifier: Modifier) {
     if (lines.isEmpty()) {
         Box(modifier, contentAlignment = Alignment.Center) {
             Text(

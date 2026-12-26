@@ -139,6 +139,22 @@ fun HomeScreen(
         if (granted) onSendText(text) else askMic.launch(Manifest.permission.RECORD_AUDIO)
     }
 
+    if (settings.chatLayout) {
+        PhoneHome(
+            state, now, level, task?.takeIf { live || System.currentTimeMillis() - it.at < TASK_SHOWN_MS }, problem,
+            onMic = { if (live) onStop() else if (localPhase == LocalPhase.Idle) startListening() },
+            onOrb = {
+                when (state.phase) {
+                    Phase.Off -> if (localPhase == LocalPhase.Idle) startListening()
+                    Phase.Speaking -> onInterrupt()
+                    else -> Unit
+                }
+            },
+            onQuick = onQuick,
+            onSendText = sendText,
+        )
+        return
+    }
     Column(Modifier.fillMaxSize().hudFrame(Accent).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             LogoBadge()

@@ -9,7 +9,7 @@ import app.shilex.android.notify.NotificationWatch
 
 /** What is playing on the phone right now. Needs notification access (Android's rule for reading media sessions). */
 object NowPlaying {
-    data class Track(val title: String, val artist: String, val playing: Boolean)
+    data class Track(val title: String, val artist: String, val playing: Boolean, val art: android.graphics.Bitmap? = null)
 
     fun read(context: Context): Track? = runCatching {
         val manager = context.getSystemService(MediaSessionManager::class.java)
@@ -21,6 +21,7 @@ object NowPlaying {
             title,
             meta?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
             controller.playbackState?.state == PlaybackState.STATE_PLAYING,
+            meta?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: meta?.getBitmap(MediaMetadata.METADATA_KEY_ART),
         )
     }.getOrNull()
 }
