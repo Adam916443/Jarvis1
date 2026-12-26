@@ -11,11 +11,16 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import app.shilex.android.assistant.AssistantViewModel
 import app.shilex.android.assistant.VoiceService
 import app.shilex.android.assistant.VoiceSession
 import app.shilex.android.orb.FloatingOrb
+import app.shilex.android.study.StudyLock
 import app.shilex.android.ui.ShilexApp
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val assistant: AssistantViewModel by viewModels()
@@ -33,6 +38,19 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         setContent { app.shilex.android.ui.ProvideTilt { ShilexApp(assistant) } }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                StudyLock.on.collect { enabled ->
+                    if (enabled) {
+                        runCatching { startLockTask() }
+                            .onFailure { Diag.w("study: couldn't start screen pinning (${it.javaClass.simpleName})") }
+                    } else {
+                        runCatching { stopLockTask() }
+                            .onFailure { Diag.w("study: couldn't stop screen pinning (${it.javaClass.simpleName})") }
+                    }
+                }
+            }
+        }
         if (savedInstanceState == null) listenIfAsked(intent)
     }
 

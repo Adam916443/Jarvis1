@@ -16,7 +16,7 @@ sealed interface LocalCommand {
     data class OpenApp(val name: String) : LocalCommand
     data object Stop : LocalCommand
     /** "Student lock": go completely quiet until the user says Hey Jarvis, talk. */
-    data object StudyLock : LocalCommand
+    data class StudyLock(val enabled: Boolean) : LocalCommand
 }
 
 enum class MediaKey { Play, Pause, Next, Previous }
@@ -35,9 +35,10 @@ object LocalRouter {
 
     fun match(text: String): LocalCommand? {
         val s = normalize(text)
+        studyLock(s, text)?.let { return it }
         if (s.isEmpty()) return null
         if (MORE.containsMatchIn(s)) return null // several requests or a message: Gemini's job
-        return studyLock(s) ?: stop(s) ?: timer(s) ?: alarm(s) ?: torch(s) ?: volume(s) ?: mute(s) ?: media(s) ?: battery(s) ?: time(s)
+        return stop(s) ?: timer(s) ?: alarm(s) ?: torch(s) ?: volume(s) ?: mute(s) ?: media(s) ?: battery(s) ?: time(s)
             ?: openApp(s)
     }
 
@@ -77,8 +78,20 @@ object LocalRouter {
 
     private fun has(s: String, vararg words: String) = words.any { Regex("\\b$it\\b").containsMatchIn(s) }
 
-    private fun studyLock(s: String) =
-        if (STUDY.matches(s)) LocalCommand.StudyLock else null
+    private fun studyLock(s: String, original: String): LocalCommand.StudyLock? {
+        val raw = original.lowercase()
+        val englishMatch = STUDY.matches(s) || STUDY_OFF.matches(s)
+        val arabicMatch = raw.contains("قفل") || raw.contains("المذاكر") ||
+            raw.contains("وضع الطالب") || raw.contains("وضع الدراسة") ||
+            listOf("اقفله", "قفله", "الغيه", "افتح التليفون", "افتح الهاتف").any(raw::contains)
+        if (!englishMatch && !arabicMatch) return null
+        val disabled = STUDY_OFF.matches(s) ||
+            raw.contains("اقفله") || raw.contains("قفله") || raw.contains("الغيه") ||
+            raw.contains("الغ القفل") || raw.contains("الغاء القفل") || raw.contains("وقف القفل") ||
+            raw.contains("افتح التليفون") ||
+            raw.contains("افتح الهاتف")
+        return LocalCommand.StudyLock(enabled = !disabled)
+    }
 
     private fun stop(s: String) = if (s in STOPS) LocalCommand.Stop else null
 
@@ -201,6 +214,7 @@ object LocalRouter {
     private val NOT_APPS = setOf("timer", "alarm", "music", "torch", "flashlight", "song", "gaana")
     // The offline recogniser often hears "lock" as "look" or "luck".
     private val STUDY = Regex("^(start |turn on |enable |activate )?(student|students|study|studying) (lock|look|luck|log|locked|mode)( on)?$")
+    private val STUDY_OFF = Regex("^(turn off|disable|deactivate|stop|unlock) (student|students|study|studying) (lock|look|luck|log|locked|mode)$")
     private val OPEN_FIRST = Regex("^(open|launch|start|kholo|khol)\\s+(.+)$")
     private val OPEN_LAST = Regex("^(.+?)\\s+(kholo|khol|kholiye|open|chalu|chalao|start|launch)$")
 }

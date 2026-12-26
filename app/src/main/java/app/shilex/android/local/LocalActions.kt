@@ -47,7 +47,12 @@ class LocalActions(private val context: Context) {
         is LocalCommand.Alarm -> alarm(command)
         is LocalCommand.OpenApp -> openApp(command.name)
         LocalCommand.Stop -> LocalResult("Okay.")
-        LocalCommand.StudyLock -> LocalResult(app.shilex.android.study.StudyLock.start(context))
+        is LocalCommand.StudyLock -> if (command.enabled) {
+            LocalResult(app.shilex.android.study.StudyLock.start(context))
+        } else {
+            app.shilex.android.study.StudyLock.stop(context)
+            LocalResult("Student lock off. Your phone is unlocked.")
+        }
     }
 
     private fun setVolume(percent: Int): LocalResult {

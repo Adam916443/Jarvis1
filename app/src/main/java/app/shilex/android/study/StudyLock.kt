@@ -42,7 +42,7 @@ object StudyLock {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
 
-    private val UNLOCK = setOf("talk", "unlock", "speak", "wake")
+    private val UNLOCK = setOf("talk", "unlock", "speak", "wake", "off", "disable", "stop", "close")
 
     /** Brings the lock back after the process was restarted. */
     fun restore(context: Context) {
@@ -71,9 +71,9 @@ object StudyLock {
         watch()
         Diag.i("study: lock on (guarding ${guarded ?: "nothing"}, usage access=$allowed)")
         return if (allowed) {
-            "Student lock on. I'll stay quiet. Say ${Branding.WAKE_PHRASE}, then talk, when you need me."
+            "Student lock on. The screen will be pinned. Say ${Branding.WAKE_PHRASE}, then stop lock, to unlock."
         } else {
-            "Student lock on. I'll stay quiet. To keep you in your app, allow usage access in my settings."
+            "Student lock on. The screen will be pinned. Say ${Branding.WAKE_PHRASE}, then stop lock, to unlock."
         }
     }
 
@@ -90,7 +90,12 @@ object StudyLock {
     }
 
     /** True if what was heard is the user asking JARVIS to talk again. */
-    fun isUnlock(texts: List<String>): Boolean = texts.any { t -> t.lowercase().split(Regex("[^a-z]+")).any { it in UNLOCK } }
+    fun isUnlock(texts: List<String>): Boolean = texts.any { text ->
+        val lower = text.lowercase()
+        lower.split(Regex("[^a-z]+")).any { it in UNLOCK } ||
+            listOf("اقفله", "قفله", "الغيه", "الغ القفل", "الغاء القفل", "وقف القفل",
+                "افتح التليفون", "افتح الهاتف").any(lower::contains)
+    }
 
     fun usageAllowed(context: Context): Boolean {
         val ops = context.getSystemService(AppOpsManager::class.java) ?: return false

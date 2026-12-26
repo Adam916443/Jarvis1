@@ -261,7 +261,7 @@ class LocalTurn private constructor(private val context: Context) {
             is LocalCommand.Alarm -> "Alarm"
             is LocalCommand.OpenApp -> "Open ${command.name}"
             LocalCommand.Stop -> "Stop"
-            LocalCommand.StudyLock -> "Student lock"
+            is LocalCommand.StudyLock -> if (command.enabled) "Student lock" else "Student lock off"
         }
 
         private const val MIC_HANDOVER_MS = 300L
