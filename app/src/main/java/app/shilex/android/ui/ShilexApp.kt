@@ -42,6 +42,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     Automations("Automations", Icons.Filled.Star),
     Activity("Activity", Icons.Filled.List),
     Settings("Settings", Icons.Filled.Settings),
+    Study("Study", Icons.Filled.Folder),
 }
 
 @Composable
@@ -148,6 +149,7 @@ private fun Content(
                     onSendText = assistant::startWithText,
                     favourites = remember(activity.size) { assistant.favourites() },
                 )
+                Tab.Study -> StudyScreen()
                 Tab.Remember -> MemoryScreen()
                 Tab.Automations -> AutomationsScreen()
                 Tab.Activity -> ActivityScreen(activity, assistant::clearActivity)

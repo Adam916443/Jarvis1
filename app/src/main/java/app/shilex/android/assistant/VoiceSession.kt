@@ -283,19 +283,21 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
         _state.update { it.copy(phase = Phase.Connecting, problem = null) }
         connectAt = SystemClock.elapsedRealtime()
         Diag.i("socket: connecting (try ${retries + 1}, resume=${resumeHandle != null}, model=${models()[modelTry.coerceAtMost(models().size - 1)]})")
+        val study = app.shilex.android.study.StudySession.activePrompt()
         val setup = LiveProtocol.Setup(
             model = models()[modelTry.coerceAtMost(models().size - 1)],
             systemInstruction = Instructions.build(
                 settings.replyLanguage,
                 java.time.ZonedDateTime.now(),
-                if (settings.learning) Habits.get(app).summary(java.time.LocalTime.now().hour) else "",
-                ConversationStore.get(app).recap(),
+                if (settings.learning && study == null) Habits.get(app).summary(java.time.LocalTime.now().hour) else "",
+                if (study == null) ConversationStore.get(app).recap() else "",
+                study,
             ),
             voice = settings.voice,
             languages = settings.speechLanguages,
             resumeHandle = resumeHandle,
             tools = tools.declarations(),
-            googleSearch = settings.googleSearch,
+            googleSearch = settings.googleSearch && study == null,
         )
         client.connect(key, setup, this)
     }

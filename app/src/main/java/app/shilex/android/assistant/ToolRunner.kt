@@ -36,6 +36,7 @@ import app.shilex.android.tools.MediaTools
 import app.shilex.android.tools.MemoryTools
 import app.shilex.android.tools.SessionTools
 import app.shilex.android.tools.StudyTools
+import app.shilex.android.study.StudySession
 import app.shilex.android.tools.VisionTools
 import app.shilex.android.tools.AutomationTools
 import app.shilex.android.tools.GameTools
@@ -93,10 +94,13 @@ class ToolRunner(
 
     @Volatile private var pending: Pending? = null
 
-    private fun allowed(tool: String): Boolean = when {
-        remote -> Capabilities.allowedRemotely(tool)
-        headless -> Capabilities.allowedUnattended(tool)
-        else -> true
+    private fun allowed(tool: String): Boolean {
+        if (StudySession.active.value != null && tool !in STUDY_TOOLS) return false
+        return when {
+            remote -> Capabilities.allowedRemotely(tool)
+            headless -> Capabilities.allowedUnattended(tool)
+            else -> true
+        }
     }
 
     fun declarations(): JSONArray = JSONArray().apply {
@@ -287,6 +291,7 @@ class ToolRunner(
     }
 
     companion object {
+        private val STUDY_TOOLS = setOf("student_lock", "start_study_session")
         /** A runner for Telegram messages: no screen, no apps opened, results handed to [done]. */
         fun remote(context: Context, http: OkHttpClient, scope: CoroutineScope, done: (List<FunctionResult>) -> Unit) = ToolRunner(
             context, http, scope,

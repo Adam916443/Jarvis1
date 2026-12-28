@@ -22,6 +22,9 @@ Only while you're talking to JARVIS, with **your own key**:
   it to recall, or the text of the screen when you ask it to use an app.
 - A screenshot, only for "tap by sight" when an app's buttons have no text (never from
   banking, payment or password screens, which Android blocks anyway).
+- The contents of a study PDF you select, only when you start a timed study session with
+  that PDF. Gemini prepares notes for the active subject; other saved PDFs are not sent.
+  Study subjects and PDF links are kept in the app's private storage.
 
 Google's handling of that data follows its Gemini API terms for your key (on the free tier
 Google may use it to improve its products; with billing turned on it says it doesn't).

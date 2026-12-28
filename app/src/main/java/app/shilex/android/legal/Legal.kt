@@ -10,8 +10,8 @@ import app.shilex.android.Branding
  */
 object Legal {
     /** Raise this when the Terms change: everyone is asked to accept the new version. */
-    const val VERSION = 1
-    const val DATE = "2026-12-23"
+    const val VERSION = 2
+    const val DATE = "2026-12-27"
 
     /** Who sells this copy. Fill both in for the copy you sell; empty gives neutral wording. */
     const val SELLER_NAME = "Adam Youssry"

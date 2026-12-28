@@ -48,6 +48,7 @@ object Capabilities {
         Capability("recall", "Look up a note", Risk.Low),
         Capability("forget", "Forget a note", Risk.Medium),
         Capability("student_lock", "Student lock", Risk.Low),
+        Capability("start_study_session", "Start a timed study session", Risk.Low),
         Capability("camera_look", "Look through the camera", Risk.Low),
         Capability("end_conversation", "End the conversation", Risk.Low),
         Capability("routine_save", "Save a routine", Risk.Low),

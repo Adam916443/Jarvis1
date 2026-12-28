@@ -89,6 +89,10 @@ object StudyLock {
         awaySince = 0
     }
 
+    fun announce(line: String) {
+        app?.let { say(it, line) }
+    }
+
     /** True if what was heard is the user asking JARVIS to talk again. */
     fun isUnlock(texts: List<String>): Boolean = texts.any { t -> t.lowercase().split(Regex("[^a-z]+")).any { it in UNLOCK } }
 
