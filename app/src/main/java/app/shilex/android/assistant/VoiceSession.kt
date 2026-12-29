@@ -24,6 +24,7 @@ import app.shilex.android.live.LiveEvent
 import app.shilex.android.learn.Habits
 import app.shilex.android.live.LiveProtocol
 import app.shilex.android.study.StudyLock
+import app.shilex.android.study.StudySession
 import app.shilex.android.task.TaskTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -283,7 +284,7 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
         _state.update { it.copy(phase = Phase.Connecting, problem = null) }
         connectAt = SystemClock.elapsedRealtime()
         Diag.i("socket: connecting (try ${retries + 1}, resume=${resumeHandle != null}, model=${models()[modelTry.coerceAtMost(models().size - 1)]})")
-        val study = app.shilex.android.study.StudySession.activePrompt()
+        val study = StudySession.activePrompt()
         val setup = LiveProtocol.Setup(
             model = models()[modelTry.coerceAtMost(models().size - 1)],
             systemInstruction = Instructions.build(

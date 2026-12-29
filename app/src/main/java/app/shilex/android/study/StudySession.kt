@@ -126,15 +126,17 @@ object StudySession {
         StudyLock.stop(context)
     }
 
-    private val timer = Runnable {
-        _active.value?.let { active ->
-            val context = appContext ?: return@Runnable
-            if (System.currentTimeMillis() >= active.endsAt) {
-                finish(context)
-                StudyLock.announce("Study time is over. You studied ${active.subject} for ${active.minutes} minutes.")
-            } else {
-                _remainingSeconds.value = (active.endsAt - System.currentTimeMillis() + 999) / 1_000
-                main.postDelayed(timer, 1_000L)
+    private val timer: Runnable = object : Runnable {
+        override fun run() {
+            _active.value?.let { active ->
+                val context = appContext ?: return
+                if (System.currentTimeMillis() >= active.endsAt) {
+                    finish(context)
+                    StudyLock.announce("Study time is over. You studied ${active.subject} for ${active.minutes} minutes.")
+                } else {
+                    _remainingSeconds.value = (active.endsAt - System.currentTimeMillis() + 999) / 1_000
+                    main.postDelayed(this, 1_000L)
+                }
             }
         }
     }
