@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
@@ -43,7 +42,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     Automations("Automations", Icons.Filled.Star),
     Activity("Activity", Icons.Filled.List),
     Settings("Settings", Icons.Filled.Settings),
-    Study("Study", Icons.Filled.Folder),
+    Study("Study", Icons.Filled.List),
 }
 
 @Composable
