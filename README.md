@@ -19,9 +19,34 @@ API key**: no account, no subscription, no other AI app needed.
 - **Calendar:** "what's on today?", "add a meeting tomorrow at 4" (you tap Save).
 - **Memory and routines:** "remember I parked on level 2", "good morning" (time, weather,
   messages, calendar), or make your own routine by voice.
+- **Student lock:** keeps JARVIS quiet and asks Android to pin its screen so Home and app
+  switching are blocked. Android's system unpin gesture remains available.
 - **Use any app** (with Phone control on): reads the screen, taps, types and scrolls; can tap
   image-only buttons by looking at the screen.
 - **Phone basics:** alarms, timers, reminders, music, volume, flashlight, weather, web search.
+- **Local API:** enable it in Settings to send text or base64 audio from another device on the
+  same trusted Wi-Fi network. The API uses a bearer token and only exposes JARVIS's safe remote
+  tools; it is not an internet-facing server.
+
+### Local API
+
+Turn on **Settings → Local API → Enable API on this Wi-Fi**. Copy the bearer token and use the
+Base URL shown in Settings. Requests must come from the same Wi-Fi network:
+
+```sh
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"message":"Set a timer for five minutes"}' \
+  http://PHONE_WIFI_IP:8765/v1/chat
+```
+
+For voice, `POST /v1/voice` with JSON fields `audio_base64` (standard Base64 audio bytes),
+`mime_type` (for example `audio/ogg`) and optional `caption`. Both endpoints return
+`{"reply":"..."}`. `GET /v1/health` checks availability and also requires the token.
+
+The local API is HTTP, not HTTPS: use it only on a trusted private Wi-Fi network and never
+port-forward it to the internet. Messages and calls, screen control and other personal or
+sensitive actions remain unavailable remotely and still require you on the phone.
 
 ## Safety rules (in code, not just in the AI's instructions)
 

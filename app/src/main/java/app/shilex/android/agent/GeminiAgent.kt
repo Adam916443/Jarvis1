@@ -28,8 +28,8 @@ class AgentException(message: String, val retryable: Boolean = false) : Exceptio
 
 /**
  * Text-API Gemini with the phone's tools, for work that runs without a voice chat: Telegram
- * messages ([Mode.Remote], harmless tools only) and scheduled tasks ([Mode.Headless], every phone
- * tool that doesn't need the user). Keeps a short history so a chat can carry on.
+ * messages/API requests ([Mode.Remote], harmless tools only) and scheduled tasks ([Mode.Headless],
+ * every phone tool that doesn't need the user). Keeps a short history so a chat can carry on.
  */
 class GeminiAgent(
     private val context: Context,

@@ -11,11 +11,17 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import app.shilex.android.assistant.AssistantViewModel
 import app.shilex.android.assistant.VoiceService
 import app.shilex.android.assistant.VoiceSession
+import app.shilex.android.api.LocalApiService
 import app.shilex.android.orb.FloatingOrb
+import app.shilex.android.study.StudyLock
 import app.shilex.android.ui.ShilexApp
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val assistant: AssistantViewModel by viewModels()
@@ -33,6 +39,21 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         setContent { app.shilex.android.ui.ProvideTilt { ShilexApp(assistant) } }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                var studyLockWasOn = StudyLock.active
+                StudyLock.on.collect { enabled ->
+                    if (enabled && !isInLockTaskMode) {
+                        runCatching { startLockTask() }
+                            .onFailure { Diag.w("study: screen pinning failed (${it.javaClass.simpleName})") }
+                    } else if (!enabled && studyLockWasOn && isInLockTaskMode) {
+                        runCatching { stopLockTask() }
+                            .onFailure { Diag.w("study: screen unpin failed (${it.javaClass.simpleName})") }
+                    }
+                    studyLockWasOn = enabled
+                }
+            }
+        }
         if (savedInstanceState == null) listenIfAsked(intent)
     }
 
@@ -48,6 +69,7 @@ class MainActivity : ComponentActivity() {
         FloatingOrb.sync(this)
         // After a reboot or a kill, the wake-word listener comes back when the app is opened.
         if (VoiceService.keepAlive(this)) VoiceService.start(this)
+        if (LocalApiService.wanted(this)) LocalApiService.start(this)
         app.shilex.android.automation.AutomationScheduler.runDue(this)
     }
 

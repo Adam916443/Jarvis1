@@ -27,7 +27,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shilex.android.Branding
 import app.shilex.android.assistant.AssistantViewModel
+import app.shilex.android.api.LocalApiServer
+import app.shilex.android.api.LocalApiService
 import app.shilex.android.data.Settings as AppSettings
+import app.shilex.android.data.KeyVault
 import app.shilex.android.memory.MemoryStore
 import app.shilex.android.notify.NotificationWatch
 import app.shilex.android.orb.FloatingOrb
@@ -145,12 +148,14 @@ fun SettingsScreen(assistant: AssistantViewModel) {
             SwitchRow(
                 "Student lock",
                 "Say \"${Branding.WAKE_PHRASE}, student lock\" (or switch it on here). ${Branding.ASSISTANT_NAME} then stays completely silent, even if you ask it " +
-                    "something, until you say \"${Branding.WAKE_PHRASE}\" and then \"talk\", or tap the mic.",
+                    "something, and asks Android to pin ${Branding.ASSISTANT_NAME} so Home and app switching are blocked. Say \"${Branding.WAKE_PHRASE}\" and then \"talk\", or tap the mic, to turn it off. " +
+                    "Android's screen-pinning exit gesture is still available.",
                 studyOn,
             ) { on -> if (on) StudyLock.start(context) else StudyLock.stop(context) }
             InfoRow(
                 "Keep me in my app",
-                (if (usageOk) "On. " else "Needs Usage access. ") +
+                "Android screen pinning keeps ${Branding.ASSISTANT_NAME} in front while Student lock is on. " +
+                    (if (usageOk) "Usage access also watches which app was open when you enabled it. " else "Usage access is needed to watch which app was open. ") +
                     "If you leave the app you were in when you turned student lock on, ${Branding.ASSISTANT_NAME} says \"Go back to …\" until you return.",
             ) {
                 TextButton(onClick = { open(Settings.ACTION_USAGE_ACCESS_SETTINGS) }) { Text(if (usageOk) "Change" else "Allow") }
@@ -163,6 +168,10 @@ fun SettingsScreen(assistant: AssistantViewModel) {
 
         Section("Telegram") {
             TelegramSettings()
+        }
+
+        Section("Local API") {
+            LocalApiSettings()
         }
 
         Section("Notifications") {
@@ -348,6 +357,86 @@ fun SettingsScreen(assistant: AssistantViewModel) {
         }
         Spacer(Modifier.height(8.dp))
     }
+}
+
+@Composable
+private fun LocalApiSettings() {
+    val context = LocalContext.current
+    val settings = remember { AppSettings(context) }
+    val vault = remember { KeyVault(context) }
+    val status by LocalApiServer.status.collectAsStateWithLifecycle()
+    var enabled by remember { mutableStateOf(settings.localApiOn) }
+    var token by remember { mutableStateOf(vault.read(KeyVault.LOCAL_API_TOKEN).orEmpty()) }
+    var revealToken by remember { mutableStateOf(false) }
+    var rotateConfirm by remember { mutableStateOf(false) }
+    SwitchRow(
+        "Enable API on this Wi-Fi",
+        "Accept authenticated requests from devices on the same Wi-Fi. The app must stay running; Android shows a persistent notification.",
+        enabled,
+    ) { value ->
+        enabled = value
+        settings.localApiOn = value
+        if (value) {
+            if (token.isBlank()) {
+                token = LocalApiServer.newToken()
+                vault.write(KeyVault.LOCAL_API_TOKEN, token)
+            }
+            LocalApiService.start(context)
+        } else {
+            LocalApiService.stop(context)
+        }
+    }
+    if (!token.isBlank()) {
+        androidx.compose.material3.OutlinedTextField(
+            value = token,
+            onValueChange = {},
+            label = { Text("Bearer token") },
+            readOnly = true,
+            singleLine = true,
+            visualTransformation = if (revealToken) androidx.compose.ui.text.input.VisualTransformation.None
+                else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        )
+        androidx.compose.foundation.layout.Row {
+            TextButton(onClick = { revealToken = !revealToken }) { Text(if (revealToken) "Hide" else "Show") }
+            TextButton(onClick = {
+                context.getSystemService(android.content.ClipboardManager::class.java)
+                    .setPrimaryClip(android.content.ClipData.newPlainText("JARVIS API token", token))
+            }) { Text("Copy token") }
+            TextButton(onClick = { rotateConfirm = true }) { Text("New token") }
+        }
+    }
+    InfoRow("API status", status)
+    InfoRow(
+        "Base URL",
+        LocalApiServer.baseUrl(context) ?: "Connect the phone to Wi-Fi; the address appears here.",
+    )
+    InfoRow(
+        "Endpoints",
+        "POST /v1/chat with {\"message\":\"...\"}; POST /v1/voice with {\"audio_base64\":\"...\",\"mime_type\":\"audio/ogg\"}. " +
+            "Both return {\"reply\":\"...\"}. GET /v1/health checks the connection.",
+    )
+    InfoRow(
+        "Remote actions and safety",
+        "Only JARVIS's safe remote tools are available. Sending messages, calls, screen control and other personal or sensitive actions still need you on the phone.",
+    )
+    InfoRow(
+        "Network security",
+        "This local API uses HTTP, not HTTPS. Use it only on a trusted private Wi-Fi network; never expose or port-forward it to the internet.",
+    )
+    if (rotateConfirm) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { rotateConfirm = false },
+        title = { Text("Replace API token?") },
+        text = { Text("Clients using the current token will immediately lose access.") },
+        confirmButton = {
+            TextButton(onClick = {
+                token = LocalApiServer.newToken()
+                vault.write(KeyVault.LOCAL_API_TOKEN, token)
+                rotateConfirm = false
+            }) { Text("Replace") }
+        },
+        dismissButton = { TextButton(onClick = { rotateConfirm = false }) { Text("Cancel") } },
+    )
 }
 
 private fun engineText(engine: String?) = when (engine) {

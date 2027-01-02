@@ -1,7 +1,8 @@
 # Privacy
 
-JARVIS has **no server and no account**. The developer receives nothing from your phone: no
-analytics, no crash reports, no usage data.
+JARVIS has **no developer-operated server and no account**. Its optional local API listens on the
+phone's Wi-Fi address only while you enable it; it does not relay requests through a cloud server.
+The developer receives nothing from your phone: no analytics, no crash reports, no usage data.
 
 ## What stays on your phone
 
@@ -30,6 +31,10 @@ Google may use it to improve its products; with billing turned on it says it doe
 
 - **Open-Meteo** gets the city name when you ask about the weather.
 - Apps JARVIS opens for you (WhatsApp, Calendar, Gmail…) follow their own privacy policies.
+- **Local API:** when enabled, another device on the same Wi-Fi can send requests to this phone
+  using the bearer token stored encrypted in Android Keystore. API traffic is unencrypted HTTP, so
+  use only a trusted private Wi-Fi network. API text/audio is handled like other JARVIS requests
+  and sent to Gemini; only the safe remote tool subset can run.
 
 ## Permissions
 
