@@ -1,6 +1,7 @@
 package app.shilex.android
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.KeyguardManager
 import android.content.Intent
 import android.graphics.Color
@@ -43,10 +44,10 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 var studyLockWasOn = StudyLock.active
                 StudyLock.on.collect { enabled ->
-                    if (enabled && !isInLockTaskMode) {
+                    if (enabled && !isInLockTaskMode()) {
                         runCatching { startLockTask() }
                             .onFailure { Diag.w("study: screen pinning failed (${it.javaClass.simpleName})") }
-                    } else if (!enabled && studyLockWasOn && isInLockTaskMode) {
+                    } else if (!enabled && studyLockWasOn && isInLockTaskMode()) {
                         runCatching { stopLockTask() }
                             .onFailure { Diag.w("study: screen unpin failed (${it.javaClass.simpleName})") }
                     }
@@ -56,6 +57,10 @@ class MainActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) listenIfAsked(intent)
     }
+
+    private fun isInLockTaskMode(): Boolean =
+        getSystemService(ActivityManager::class.java)?.lockTaskModeState
+            ?.let { it != ActivityManager.LOCK_TASK_MODE_NONE } ?: false
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
